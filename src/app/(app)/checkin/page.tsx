@@ -1,0 +1,286 @@
+'use client';
+
+import { useState } from 'react';
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import { useRouter } from 'next/navigation';
+import axios from 'axios';
+import { MEAL_OPTIONS } from '@/lib/constants';
+import RedFlagAlert from '@/components/common/RedFlagAlert';
+import { useT } from '@/hooks/useT';
+
+const TOTAL_STEPS = 5;
+
+interface FormData {
+  condition: number;
+  painLevel: number;
+  sleepHours: number;
+  mealStatus: string;
+  symptoms: string[];
+  memo: string;
+}
+
+export default function CheckInPage() {
+  const router = useRouter();
+  const queryClient = useQueryClient();
+  const t = useT();
+  const [step, setStep] = useState(1);
+  const [showRedFlag, setShowRedFlag] = useState(false);
+  const [showDone, setShowDone] = useState(false);
+  const [form, setForm] = useState<FormData>({
+    condition: 3,
+    painLevel: 0,
+    sleepHours: 7,
+    mealStatus: 'good',
+    symptoms: [],
+    memo: '',
+  });
+
+  const today = new Date().toISOString().split('T')[0];
+  const { data: todayCheckin } = useQuery({
+    queryKey: ['checkin-today'],
+    queryFn: () =>
+      axios.get('/api/checkins?limit=1').then((r) => {
+        const list = r.data.checkins ?? [];
+        return list[0]?.checkinDate === today ? list[0] : null;
+      }),
+  });
+
+  const { data: symptoms = [] } = useQuery<{ id: number; name: string }[]>({
+    queryKey: ['symptoms'],
+    queryFn: () => axios.get('/api/symptoms').then((r) => r.data),
+  });
+
+  const mutation = useMutation({
+    mutationFn: (data: FormData) => axios.post('/api/checkins', data),
+    onSuccess: (res) => {
+      queryClient.invalidateQueries({ queryKey: ['checkins'] });
+      queryClient.invalidateQueries({ queryKey: ['checkin-today'] });
+      queryClient.invalidateQueries({ queryKey: ['checkin-history'] });
+      queryClient.invalidateQueries({ queryKey: ['exercises', 'today'] });
+      if (res.data.hasRedFlag) {
+        setShowRedFlag(true);
+      } else {
+        setShowDone(true);
+        setTimeout(() => router.push('/exercise'), 1500);
+      }
+    },
+  });
+
+  const toggleSymptom = (symptom: string) => {
+    setForm((p) => ({
+      ...p,
+      symptoms: p.symptoms.includes(symptom)
+        ? p.symptoms.filter((s) => s !== symptom)
+        : [...p.symptoms, symptom],
+    }));
+  };
+
+  if (showRedFlag) {
+    return <RedFlagAlert onContinue={() => router.push('/dashboard')} />;
+  }
+
+  if (showDone) {
+    return (
+      <div className="min-h-screen bg-gray-50 flex flex-col items-center justify-center gap-4">
+        <div className="text-6xl">✅</div>
+        <p className="text-xl font-bold text-gray-800">{t('checkinDone')}</p>
+        <p className="text-sm text-gray-500">Redirecting to exercise recommendations...</p>
+      </div>
+    );
+  }
+
+  return (
+    <div className="min-h-screen bg-gray-50 flex flex-col">
+      {/* 헤더 + 진행바 */}
+      <div className="bg-white px-4 pt-4 pb-3 border-b border-gray-100">
+        <div className="flex items-center gap-3 mb-3">
+          <button onClick={() => (step > 1 ? setStep((s) => s - 1) : router.back())} className="text-gray-400">
+            ←
+          </button>
+          <h1 className="font-semibold text-gray-800">{t('checkinTitle')}</h1>
+          <span className="ml-auto text-sm text-gray-400">
+            {step} / {TOTAL_STEPS}
+          </span>
+        </div>
+        <div className="h-1.5 bg-gray-100 rounded-full">
+          <div
+            className="h-1.5 bg-blue-500 rounded-full transition-all duration-300"
+            style={{ width: `${(step / TOTAL_STEPS) * 100}%` }}
+          />
+        </div>
+      </div>
+
+      {todayCheckin && (
+        <div className="bg-amber-50 border-b border-amber-100 px-4 py-2 text-xs text-amber-700 flex items-center gap-2">
+          <span>⚠️</span>
+          <span>You already checked in today. Saving again will add a new record.</span>
+        </div>
+      )}
+
+      <div className="flex-1 p-4 overflow-y-auto pb-6">
+        {/* Step 1: 컨디션 */}
+        {step === 1 && (
+          <div>
+            <h2 className="text-xl font-bold text-gray-900 mb-1">{t('checkinStep1Title')}</h2>
+            <p className="text-gray-500 text-sm mb-8">{t('checkinStep1Sub')}</p>
+            <div className="flex justify-between gap-2 mb-4">
+              {[1, 2, 3, 4, 5].map((n) => (
+                <button
+                  key={`condition-${n}`}
+                  onClick={() => setForm((p) => ({ ...p, condition: n }))}
+                  className={`flex-1 aspect-square rounded-2xl text-2xl font-bold transition-all ${
+                    form.condition === n
+                      ? 'bg-blue-500 text-white shadow-lg scale-105'
+                      : 'bg-white text-gray-600 border border-gray-200'
+                  }`}
+                >
+                  {['😞', '😔', '😐', '🙂', '😊'][n - 1]}
+                </button>
+              ))}
+            </div>
+            <div className="flex justify-between text-xs text-gray-400">
+              <span>{t('checkinStep1Bad')}</span>
+              <span>{t('checkinStep1Good')}</span>
+            </div>
+          </div>
+        )}
+
+        {/* Step 2: 통증 */}
+        {step === 2 && (
+          <div>
+            <h2 className="text-xl font-bold text-gray-900 mb-1">{t('checkinStep2Title')}</h2>
+            <p className="text-gray-500 text-sm mb-8">{t('checkinStep2Sub')}</p>
+            <div className="text-center mb-6">
+              <span className="text-6xl font-bold text-blue-600">{form.painLevel}</span>
+              <span className="text-2xl text-gray-400 ml-1">/ 10</span>
+            </div>
+            <input
+              type="range"
+              min={0}
+              max={10}
+              value={form.painLevel}
+              onChange={(e) => setForm((p) => ({ ...p, painLevel: parseInt(e.target.value) }))}
+              className="w-full accent-blue-500"
+            />
+            <div className="flex justify-between text-xs text-gray-400 mt-1">
+              <span>{t('checkinStep2None')}</span>
+              <span>{t('checkinStep2Severe')}</span>
+            </div>
+            {form.painLevel >= 9 && (
+              <div className="mt-4 p-3 bg-red-50 border border-red-200 rounded-xl text-red-700 text-sm">
+                {t('checkinStep2Warning')}
+              </div>
+            )}
+          </div>
+        )}
+
+        {/* Step 3: 수면/식사 */}
+        {step === 3 && (
+          <div>
+            <h2 className="text-xl font-bold text-gray-900 mb-6">{t('checkinStep3Title')}</h2>
+            <div className="mb-6">
+              <label className="block text-sm font-medium text-gray-700 mb-3">
+                {t('checkinStep3Sleep')}
+              </label>
+              <div className="bg-white rounded-2xl p-4 border border-gray-200">
+                <div className="text-center mb-3">
+                  <span className="text-4xl font-bold text-blue-600">{form.sleepHours}</span>
+                  <span className="text-lg text-gray-400 ml-1">{t('exerciseDuration')}</span>
+                </div>
+                <input
+                  type="range"
+                  min={0}
+                  max={12}
+                  step={0.5}
+                  value={form.sleepHours}
+                  onChange={(e) =>
+                    setForm((p) => ({ ...p, sleepHours: parseFloat(e.target.value) }))
+                  }
+                  className="w-full accent-blue-500"
+                />
+              </div>
+            </div>
+            <div>
+              <label className="block text-sm font-medium text-gray-700 mb-3">{t('checkinStep3Meal')}</label>
+              <div className="grid grid-cols-3 gap-3">
+                {MEAL_OPTIONS.map((opt) => (
+                  <button
+                    key={opt.value}
+                    onClick={() => setForm((p) => ({ ...p, mealStatus: opt.value }))}
+                    className={`p-4 rounded-2xl border-2 text-center transition-all ${
+                      form.mealStatus === opt.value
+                        ? 'border-blue-500 bg-blue-50'
+                        : 'border-gray-200 bg-white'
+                    }`}
+                  >
+                    <div className="text-sm font-medium text-gray-700">{opt.label}</div>
+                  </button>
+                ))}
+              </div>
+            </div>
+          </div>
+        )}
+
+        {/* Step 4: 증상 */}
+        {step === 4 && (
+          <div>
+            <h2 className="text-xl font-bold text-gray-900 mb-1">{t('checkinStep4Title')}</h2>
+            <p className="text-gray-500 text-sm mb-4">{t('checkinStep4Sub')}</p>
+            <div className="flex flex-wrap gap-2 mb-4">
+              {symptoms.map((symptom) => (
+                <button
+                  key={symptom.id}
+                  onClick={() => toggleSymptom(symptom.name)}
+                  className={`px-3 py-2 rounded-full text-sm border transition-all ${
+                    form.symptoms.includes(symptom.name)
+                      ? 'bg-blue-500 text-white border-blue-500'
+                      : 'bg-white text-gray-700 border-gray-300'
+                  }`}
+                >
+                  {symptom.name}
+                </button>
+              ))}
+            </div>
+            {form.symptoms.length > 0 && (
+              <p className="text-sm text-blue-600 font-medium">{form.symptoms.length}{t('checkinStep4Selected')}</p>
+            )}
+          </div>
+        )}
+
+        {/* Step 5: 메모 */}
+        {step === 5 && (
+          <div>
+            <h2 className="text-xl font-bold text-gray-900 mb-1">{t('checkinStep5Title')}</h2>
+            <p className="text-gray-500 text-sm mb-4">{t('checkinStep5Sub')}</p>
+            <textarea
+              value={form.memo}
+              onChange={(e) => setForm((p) => ({ ...p, memo: e.target.value }))}
+              placeholder={t('checkinStep5Placeholder')}
+              className="w-full h-56 p-4 border border-gray-300 rounded-2xl resize-none focus:outline-none focus:ring-2 focus:ring-blue-500 bg-white"
+              maxLength={500}
+            />
+            <p className="text-right text-xs text-gray-400 mt-1">{form.memo.length} / 500</p>
+          </div>
+        )}
+        <div className="mt-8">
+          {step < TOTAL_STEPS ? (
+            <button
+              onClick={() => setStep((s) => s + 1)}
+              className="w-full py-4 bg-blue-500 text-white rounded-2xl font-semibold hover:bg-blue-600 transition-colors"
+            >
+              {t('next')}
+            </button>
+          ) : (
+            <button
+              onClick={() => mutation.mutate(form)}
+              disabled={mutation.isPending}
+              className="w-full py-4 bg-blue-500 text-white rounded-2xl font-semibold hover:bg-blue-600 disabled:opacity-50 transition-colors"
+            >
+              {mutation.isPending ? t('saving') : t('checkinDone')}
+            </button>
+          )}
+        </div>
+      </div>
+    </div>
+  );
+}

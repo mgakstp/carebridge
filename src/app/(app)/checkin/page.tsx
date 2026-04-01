@@ -30,7 +30,7 @@ export default function CheckInPage() {
     condition: 3,
     painLevel: 0,
     sleepHours: 7,
-    mealStatus: 'good',
+    mealStatus: 'Good',
     symptoms: [],
     memo: '',
   });
@@ -205,15 +205,15 @@ export default function CheckInPage() {
               <div className="grid grid-cols-3 gap-3">
                 {MEAL_OPTIONS.map((opt) => (
                   <button
-                    key={opt.value}
-                    onClick={() => setForm((p) => ({ ...p, mealStatus: opt.value }))}
+                    key={opt}
+                    onClick={() => setForm((p) => ({ ...p, mealStatus: opt }))}
                     className={`p-4 rounded-2xl border-2 text-center transition-all ${
-                      form.mealStatus === opt.value
+                      form.mealStatus === opt
                         ? 'border-blue-500 bg-blue-50'
                         : 'border-gray-200 bg-white'
                     }`}
                   >
-                    <div className="text-sm font-medium text-gray-700">{opt.label}</div>
+                    <div className="text-sm font-medium text-gray-700">{opt}</div>
                   </button>
                 ))}
               </div>

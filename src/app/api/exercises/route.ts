@@ -5,29 +5,39 @@ import { supabase } from '@/lib/supabase';
 import { z } from 'zod';
 
 export async function POST(req: NextRequest) {
+  console.log('[Exercise POST] SERVICE_ROLE_KEY loaded:', !!process.env.SUPABASE_SERVICE_ROLE_KEY);
   const session = await getServerSession(authOptions);
   if (!session?.user?.id) return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
 
-  const schema = z.object({
-    name: z.string().min(1).max(50),
-    description: z.string().min(1).max(300),
-    category: z.enum(['strength', 'stretch']),
-    targetSymptoms: z.array(z.string()).default([]),
-    durationMin: z.number().int().min(1).max(60).default(5),
-    difficulty: z.enum(['easy', 'medium', 'hard']).default('easy'),
-  });
+  try {
+    const schema = z.object({
+      name: z.string().min(1).max(50),
+      description: z.string().min(1).max(300),
+      category: z.enum(['strength', 'stretch']),
+      targetSymptoms: z.array(z.string()).default([]),
+      durationMin: z.number().int().min(1).max(60).default(5),
+      difficulty: z.enum(['easy', 'medium', 'hard']).default('easy'),
+      videoUrl: z.string().url().optional().or(z.literal('')).transform(v => v || undefined),
+    });
 
-  const body = await req.json();
-  const data = schema.parse(body);
+    const body = await req.json();
+    const data = schema.parse(body);
 
-  const { data: exercise, error } = await supabase
-    .from('Exercise')
-    .insert(data)
-    .select()
-    .single();
-  if (error) throw error;
+    const { data: exercise, error } = await supabase
+      .from('Exercise')
+      .insert(data)
+      .select()
+      .single();
+    if (error) {
+      console.error('[Exercise POST error]', error);
+      return NextResponse.json({ statusCode: error.code, error: 'DB Error', message: error.message }, { status: 500 });
+    }
 
-  return NextResponse.json(exercise, { status: 201 });
+    return NextResponse.json(exercise, { status: 201 });
+  } catch (err: any) {
+    console.error('[Exercise POST]', err);
+    return NextResponse.json({ error: err.message ?? 'Internal error' }, { status: 500 });
+  }
 }
 
 export async function GET(req: NextRequest) {

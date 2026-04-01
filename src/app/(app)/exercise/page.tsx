@@ -1,6 +1,7 @@
 'use client';
 
-import { useState } from 'react';
+import { useState, useRef } from 'react';
+import { useSession } from 'next-auth/react';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import axios from 'axios';
 import { SYMPTOMS } from '@/lib/constants';
@@ -16,13 +17,15 @@ interface Exercise {
   targetSymptoms: string[];
   durationMin: number;
   difficulty: string;
+  videoUrl?: string;
 }
 
 type Category = 'all' | 'strength' | 'stretch';
 
 function ExerciseCard({
   exercise,
-  onComplete,
+  isCompleted,
+  onToggle,
   isPending,
   isFavorite,
   onToggleFavorite,
@@ -30,9 +33,11 @@ function ExerciseCard({
   onDelete,
   defaultExpanded,
   tr,
+  onPlayVideo,
 }: {
   exercise: Exercise;
-  onComplete: () => void;
+  isCompleted: boolean;
+  onToggle: () => void;
   isPending: boolean;
   isFavorite?: boolean;
   onToggleFavorite?: () => void;
@@ -40,35 +45,37 @@ function ExerciseCard({
   onDelete?: () => void;
   defaultExpanded?: boolean;
   tr: (text: string | null | undefined) => string;
+  onPlayVideo: (url: string) => void;
 }) {
   const [expanded, setExpanded] = useState(defaultExpanded ?? false);
-  const [done, setDone] = useState(false);
   const t = useT();
 
   const displayName = tr(exercise.name);
   const displayDesc = tr(exercise.description);
 
   return (
-    <div className="bg-white rounded-2xl shadow-sm overflow-hidden">
+    <div className="bg-white rounded-2xl shadow-sm overflow-hidden border border-gray-100">
       <div className="w-full p-4 cursor-pointer" onClick={() => setExpanded(!expanded)}>
         <div className="flex items-start justify-between">
           <div className="flex-1">
             <div className="flex items-center gap-2 mb-1">
               <span className="text-lg">{exercise.category === 'stretch' ? '🤸' : '💪'}</span>
-              <p className="font-medium text-gray-800">{displayName}</p>
-              {done && <span className="text-green-500 text-sm">✓</span>}
+              <p className="font-semibold text-gray-800">{displayName}</p>
+              {isCompleted && <span className="text-green-500 text-sm">✓</span>}
             </div>
             <div className="flex gap-2 ml-7">
               <span
-                className={`text-xs px-2 py-0.5 rounded-full ${
+                className={`text-[10px] px-2 py-0.5 rounded-full font-medium ${
                   exercise.category === 'stretch'
-                    ? 'bg-green-100 text-green-700'
-                    : 'bg-blue-100 text-blue-700'
+                    ? 'bg-emerald-50 text-emerald-600'
+                    : 'bg-indigo-50 text-indigo-600'
                 }`}
               >
                 {tr(exercise.category === 'stretch' ? t('exerciseStretch') : t('exerciseStrength'))}
               </span>
-              <span className="text-xs text-gray-400">{exercise.durationMin} {tr(t('exerciseDuration'))}</span>
+              <span className="text-[10px] text-gray-400 font-medium bg-gray-50 px-2 py-0.5 rounded-full">
+                {exercise.durationMin} {tr(t('exerciseDuration'))}
+              </span>
             </div>
           </div>
           <div className="flex items-center gap-2 ml-2">
@@ -78,48 +85,61 @@ function ExerciseCard({
                 className="p-1"
                 aria-label="Favorite"
               >
-                <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" className="w-5 h-5" fill={isFavorite ? '#ef4444' : 'none'} stroke={isFavorite ? '#ef4444' : '#9ca3af'} strokeWidth={2}>
+                <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" className="w-5 h-5" fill={isFavorite ? '#ef4444' : 'none'} stroke={isFavorite ? '#ef4444' : '#d1d5db'} strokeWidth={2}>
                   <path strokeLinecap="round" strokeLinejoin="round" d="M21 8.25c0-2.485-2.099-4.5-4.688-4.5-1.935 0-3.597 1.126-4.312 2.733-.715-1.607-2.377-2.733-4.313-2.733C5.1 3.75 3 5.765 3 8.25c0 7.22 9 12 9 12s9-4.78 9-12z" />
                 </svg>
               </button>
             )}
-            <span className="text-gray-300">{expanded ? '▲' : '▼'}</span>
+            <span className="text-gray-300 transition-transform duration-200" style={{ transform: expanded ? 'rotate(180deg)' : 'rotate(0deg)' }}>
+              ▼
+            </span>
           </div>
         </div>
       </div>
 
       {expanded && (
-        <div className="px-4 pb-4 border-t border-gray-50">
-          <p className="text-sm text-gray-600 my-3 leading-relaxed">{displayDesc}</p>
+        <div className="px-4 pb-4 bg-gray-50/30">
+          {exercise.videoUrl && (
+            <div 
+              className="relative aspect-video bg-gray-900 rounded-xl mb-3 flex items-center justify-center overflow-hidden group cursor-pointer"
+              onClick={() => onPlayVideo(exercise.videoUrl!)}
+            >
+              <div className="absolute inset-0 bg-black/20 group-hover:bg-black/10 transition-colors" />
+              <div className="z-10 bg-white/20 backdrop-blur-md p-3 rounded-full group-hover:scale-110 transition-transform">
+                <svg className="w-6 h-6 text-white" fill="currentColor" viewBox="0 0 24 24">
+                  <path d="M8 5v14l11-7z" />
+                </svg>
+              </div>
+              <p className="absolute bottom-2 left-2 text-[10px] text-white/80">{t('exerciseWatchVideo')}</p>
+            </div>
+          )}
+          <p className="text-sm text-gray-600 mb-3 leading-relaxed">{displayDesc}</p>
           {exercise.targetSymptoms.length > 0 && (
-            <div className="flex flex-wrap gap-1 mb-3">
+            <div className="flex flex-wrap gap-1 mb-4">
               {exercise.targetSymptoms.map((s) => (
-                <span key={s} className="text-xs px-2 py-0.5 bg-gray-100 text-gray-500 rounded-full">
-                  {tr(s)}
+                <span key={s} className="text-[10px] px-2 py-0.5 bg-white text-gray-500 border border-gray-100 rounded-full">
+                  #{tr(s)}
                 </span>
               ))}
             </div>
           )}
           <button
-            onClick={() => {
-              onComplete();
-              setDone(true);
-            }}
-            disabled={done || isPending}
-            className={`w-full py-2.5 rounded-xl text-sm font-medium transition-colors ${
-              done
-                ? 'bg-green-100 text-green-700'
-                : 'bg-blue-500 text-white hover:bg-blue-600 disabled:opacity-50'
+            onClick={onToggle}
+            disabled={isPending}
+            className={`w-full py-3 rounded-xl text-sm font-semibold transition-all ${
+              isCompleted
+                ? 'bg-emerald-50 text-emerald-600 border border-emerald-100 shadow-none'
+                : 'bg-gradient-to-r from-blue-500 to-indigo-600 text-white shadow-md shadow-blue-200 active:scale-[0.98]'
             }`}
           >
-            {done ? t('exerciseCompleted') : t('exerciseComplete')}
+            {isCompleted ? t('exerciseCompleted') : t('exerciseComplete')}
           </button>
           {(onEdit || onDelete) && (
-            <div className="flex gap-3 mt-2 justify-end">
+            <div className="flex gap-4 mt-3 justify-end px-1">
               {onEdit && (
                 <button
                   onClick={(e) => { e.stopPropagation(); onEdit(); }}
-                  className="text-xs text-blue-500 py-1"
+                  className="text-xs text-blue-500 font-medium"
                 >
                   {t('edit')}
                 </button>
@@ -130,7 +150,7 @@ function ExerciseCard({
                     e.stopPropagation();
                     if (confirm(t('exerciseDeleteConfirm'))) onDelete();
                   }}
-                  className="text-xs text-red-400 py-1"
+                  className="text-xs text-red-400 font-medium"
                 >
                   {t('delete')}
                 </button>
@@ -150,11 +170,15 @@ interface NewExerciseForm {
   targetSymptoms: string[];
   durationMin: number;
   difficulty: 'easy' | 'medium' | 'hard';
+  videoUrl?: string;
 }
 
-function ExerciseModal({ onClose, editTarget }: { onClose: () => void; editTarget?: Exercise }) {
+function ExerciseModal({ onClose, editTarget, tr }: { onClose: () => void; editTarget?: Exercise; tr: (text: string | null | undefined) => string }) {
   const queryClient = useQueryClient();
   const t = useT();
+  const { data: session } = useSession();
+  const [videoFile, setVideoFile] = useState<File | null>(null);
+  const [uploading, setUploading] = useState(false);
   const [form, setForm] = useState<NewExerciseForm>({
     name: editTarget?.name ?? '',
     description: editTarget?.description ?? '',
@@ -162,13 +186,42 @@ function ExerciseModal({ onClose, editTarget }: { onClose: () => void; editTarge
     targetSymptoms: editTarget?.targetSymptoms ?? [],
     durationMin: editTarget?.durationMin ?? 5,
     difficulty: (editTarget?.difficulty as 'easy' | 'medium' | 'hard') ?? 'easy',
+    videoUrl: editTarget?.videoUrl ?? '',
   });
 
   const mutation = useMutation({
-    mutationFn: (data: NewExerciseForm) =>
-      editTarget
-        ? axios.put(`/api/exercises/${editTarget.id}`, data)
-        : axios.post('/api/exercises', data),
+    mutationFn: async (data: NewExerciseForm) => {
+      let finalVideoUrl = data.videoUrl;
+
+      // 영상 업로드 처리
+      if (videoFile) {
+        setUploading(true);
+        try {
+          const formData = new FormData();
+          formData.append('file', videoFile);
+
+          const uploadRes = await fetch('/api/exercises/upload', {
+            method: 'POST',
+            body: formData,
+          });
+
+          if (!uploadRes.ok) {
+            const err = await uploadRes.json();
+            throw new Error(err.error ?? 'Upload failed');
+          }
+
+          const { url } = await uploadRes.json();
+          finalVideoUrl = url;
+        } finally {
+          setUploading(false);
+        }
+      }
+
+      const payload = { ...data, videoUrl: finalVideoUrl };
+      return editTarget
+        ? axios.put(`/api/exercises/${editTarget.id}`, payload)
+        : axios.post('/api/exercises', payload);
+    },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['exercises'] });
       onClose();
@@ -184,121 +237,325 @@ function ExerciseModal({ onClose, editTarget }: { onClose: () => void; editTarge
     }));
 
   return (
-    <div className="fixed inset-0 bg-black/50 z-50 flex items-end justify-center">
-      <div className="bg-white rounded-t-3xl w-full max-w-lg max-h-[90vh] overflow-y-auto">
-        <div className="sticky top-0 bg-white flex items-center justify-between p-4 border-b border-gray-100">
-          <h2 className="font-bold text-gray-900">{editTarget ? t('exerciseEditTitle') : t('exerciseAddTitle')}</h2>
-          <button onClick={onClose} className="text-gray-400 text-xl">✕</button>
+    <div className="fixed inset-0 bg-black/50 z-50 flex items-center justify-center backdrop-blur-sm p-4">
+      <div className="bg-white rounded-3xl w-full max-w-lg max-h-[90vh] overflow-y-auto animate-in zoom-in-95 duration-200">
+        <div className="sticky top-0 bg-white/80 backdrop-blur-md flex items-center justify-between p-5 border-b border-gray-100 z-10">
+          <h2 className="font-bold text-gray-900 text-lg">{editTarget ? t('exerciseEditTitle') : t('exerciseAddTitle')}</h2>
+          <button onClick={onClose} className="p-2 hover:bg-gray-100 rounded-full transition-colors text-gray-400">✕</button>
         </div>
 
-        <div className="p-4 space-y-4">
+        <div className="p-5 space-y-6">
           {/* 이름 */}
           <div>
-            <label className="block text-sm font-medium text-gray-700 mb-1">{t('exerciseNameLabel')} *</label>
+            <label className="block text-sm font-semibold text-gray-700 mb-2">{t('exerciseNameLabel')} *</label>
             <input
               type="text"
               value={form.name}
               onChange={(e) => setForm((p) => ({ ...p, name: e.target.value }))}
               placeholder={t('exerciseNamePlaceholder')}
-              className="w-full border border-gray-200 rounded-xl p-3 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500"
+              className="w-full border border-gray-200 rounded-xl p-3.5 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500 transition-all bg-gray-50"
               maxLength={50}
             />
           </div>
 
+          {/* 운동 종류 & 시간 */}
+          <div className="grid grid-cols-2 gap-4">
+            <div>
+              <label className="block text-sm font-semibold text-gray-700 mb-2">{t('exerciseCategoryLabel')}</label>
+              <div className="flex bg-gray-100 p-1 rounded-xl">
+                {(['stretch', 'strength'] as const).map((cat) => (
+                  <button
+                    key={cat}
+                    type="button"
+                    onClick={() => setForm((p) => ({ ...p, category: cat }))}
+                    className={`flex-1 py-2 text-xs font-bold rounded-lg transition-all ${
+                      form.category === cat ? 'bg-white text-blue-600 shadow-sm' : 'text-gray-400 hover:text-gray-600'
+                    }`}
+                  >
+                    {tr(cat === 'stretch' ? t('exerciseStretch') : t('exerciseStrength'))}
+                  </button>
+                ))}
+              </div>
+            </div>
+            <div>
+              <label className="block text-sm font-semibold text-gray-700 mb-2">{t('exerciseDurationLabel')}</label>
+              <div className="relative">
+                <input
+                  type="number"
+                  value={form.durationMin}
+                  onChange={(e) => setForm((p) => ({ ...p, durationMin: Number(e.target.value) }))}
+                  className="w-full border border-gray-200 rounded-xl p-3.5 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500 transition-all bg-gray-50"
+                  min={1}
+                  max={60}
+                />
+                <span className="absolute right-4 top-1/2 -translate-y-1/2 text-gray-400 text-xs font-medium">{tr(t('exerciseDuration'))}</span>
+              </div>
+            </div>
+          </div>
+
+          {/* 난이도 */}
+          <div>
+            <label className="block text-sm font-semibold text-gray-700 mb-2">{t('exerciseDifficultyLabel')}</label>
+            <div className="flex bg-gray-100 p-1 rounded-xl">
+              {(['easy', 'medium', 'hard'] as const).map((diff) => (
+                <button
+                  key={diff}
+                  type="button"
+                  onClick={() => setForm((p) => ({ ...p, difficulty: diff }))}
+                  className={`flex-1 py-2 text-xs font-bold rounded-lg transition-all ${
+                    form.difficulty === diff 
+                      ? diff === 'easy' ? 'bg-emerald-500 text-white shadow-md' 
+                      : diff === 'medium' ? 'bg-amber-500 text-white shadow-md'
+                      : 'bg-rose-500 text-white shadow-md'
+                      : 'text-gray-400 hover:text-gray-600'
+                  }`}
+                >
+                  {tr(diff === 'easy' ? t('exerciseDifficultyEasy') : diff === 'medium' ? t('exerciseDifficultyMedium') : t('exerciseDifficultyHard'))}
+                </button>
+              ))}
+            </div>
+          </div>
+
+          {/* 관련 증상 (칩 다중 선택) */}
+          <div>
+            <label className="block text-sm font-semibold text-gray-700 mb-2">{t('exerciseSymptomsLabel')}</label>
+            <div className="flex flex-wrap gap-2">
+              {SYMPTOMS.map((s) => (
+                <button
+                  key={s}
+                  type="button"
+                  onClick={() => toggleSymptom(s)}
+                  className={`px-3 py-1.5 rounded-full text-xs font-medium border transition-all ${
+                    form.targetSymptoms.includes(s)
+                      ? 'bg-blue-50 border-blue-200 text-blue-600'
+                      : 'bg-white border-gray-100 text-gray-400 hover:border-gray-200'
+                  }`}
+                >
+                  {tr(s)}
+                </button>
+              ))}
+            </div>
+          </div>
+
+          {/* 시범영상 첨부 */}
+          <div>
+            <label className="block text-sm font-semibold text-gray-700 mb-2 text-indigo-600 font-bold">🎥 {t('exerciseVideoLabel')}</label>
+            <div className="relative">
+              <input
+                type="file"
+                accept="video/*"
+                onChange={(e) => setVideoFile(e.target.files?.[0] || null)}
+                className="hidden"
+                id="video-upload"
+              />
+              <label 
+                htmlFor="video-upload"
+                className="flex items-center justify-center p-6 border-2 border-dashed border-gray-200 rounded-2xl cursor-pointer hover:bg-indigo-50 hover:border-indigo-200 transition-all group"
+              >
+                {videoFile ? (
+                  <div className="text-center">
+                    <p className="text-sm font-bold text-indigo-600 mb-1">✅ {videoFile.name}</p>
+                    <p className="text-[10px] text-gray-400">{t('exerciseVideoSelected')}</p>
+                  </div>
+                ) : (
+                  <div className="text-center group-hover:scale-105 transition-transform">
+                    <div className="w-8 h-8 bg-indigo-50 text-indigo-500 rounded-full flex items-center justify-center mx-auto mb-2">
+                      <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2.5} d="M12 4v16m8-8H4" /></svg>
+                    </div>
+                    <p className="text-xs font-bold text-gray-600">{t('exerciseVideoClick')}</p>
+                    <p className="text-[10px] text-gray-400 mt-1">{t('exerciseVideoHint')}</p>
+                  </div>
+                )}
+              </label>
+            </div>
+          </div>
+
           {/* 설명 */}
           <div>
-            <label className="block text-sm font-medium text-gray-700 mb-1">{t('exerciseDescLabel')} *</label>
+            <label className="block text-sm font-semibold text-gray-700 mb-2">{t('exerciseDescLabel')} *</label>
             <textarea
               value={form.description}
               onChange={(e) => setForm((p) => ({ ...p, description: e.target.value }))}
               placeholder={t('exerciseDescPlaceholder')}
-              className="w-full border border-gray-200 rounded-xl p-3 text-sm resize-none focus:outline-none focus:ring-2 focus:ring-blue-500"
+              className="w-full border border-gray-200 rounded-xl p-3.5 text-sm resize-none focus:outline-none focus:ring-2 focus:ring-blue-500 transition-all bg-gray-50"
               rows={3}
               maxLength={300}
             />
           </div>
 
-          {/* 분류 */}
-          <div>
-            <label className="block text-sm font-medium text-gray-700 mb-2">{t('exerciseCategoryLabel')}</label>
-            <div className="flex gap-2">
-              {[
-                { value: 'stretch', label: t('exerciseStretch') },
-                { value: 'strength', label: t('exerciseStrength') },
-              ].map((opt) => (
-                <button
-                  key={opt.value}
-                  onClick={() => setForm((p) => ({ ...p, category: opt.value as 'strength' | 'stretch' }))}
-                  className={`flex-1 py-2.5 rounded-xl text-sm font-medium transition-colors ${
-                    form.category === opt.value
-                      ? 'bg-blue-500 text-white'
-                      : 'bg-gray-100 text-gray-600'
-                  }`}
-                >
-                  {opt.label}
-                </button>
-              ))}
-            </div>
-          </div>
-
-          {/* 시간 + 난이도 */}
-          <div className="grid grid-cols-2 gap-3">
-            <div>
-              <label className="block text-sm font-medium text-gray-700 mb-1">{t('exerciseDurationLabel')}</label>
-              <input
-                type="number"
-                min={1}
-                max={60}
-                value={form.durationMin}
-                onChange={(e) => setForm((p) => ({ ...p, durationMin: parseInt(e.target.value) || 5 }))}
-                className="w-full border border-gray-200 rounded-xl p-3 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500"
-              />
-            </div>
-            <div>
-              <label className="block text-sm font-medium text-gray-700 mb-1">{t('exerciseDifficultyLabel')}</label>
-              <select
-                value={form.difficulty}
-                onChange={(e) => setForm((p) => ({ ...p, difficulty: e.target.value as 'easy' | 'medium' | 'hard' }))}
-                className="w-full border border-gray-200 rounded-xl p-3 text-sm bg-white focus:outline-none focus:ring-2 focus:ring-blue-500"
-              >
-                <option value="easy">{t('exerciseDifficultyEasy')}</option>
-                <option value="medium">{t('exerciseDifficultyMedium')}</option>
-                <option value="hard">{t('exerciseDifficultyHard')}</option>
-              </select>
-            </div>
-          </div>
-
-          {/* 관련 증상 */}
-          <div>
-            <label className="block text-sm font-medium text-gray-700 mb-2">
-              {t('exerciseSymptomsLabel')}
-            </label>
-            <div className="flex flex-wrap gap-2">
-              {SYMPTOMS.map((s) => (
-                <button
-                  key={s}
-                  onClick={() => toggleSymptom(s)}
-                  className={`px-3 py-1.5 rounded-full text-xs border transition-colors ${
-                    form.targetSymptoms.includes(s)
-                      ? 'bg-blue-500 text-white border-blue-500'
-                      : 'bg-white text-gray-600 border-gray-200'
-                  }`}
-                >
-                  {s}
-                </button>
-              ))}
-            </div>
-          </div>
-
           <button
             onClick={() => mutation.mutate(form)}
-            disabled={!form.name.trim() || !form.description.trim() || mutation.isPending}
-            className="w-full py-3.5 bg-blue-500 text-white rounded-xl font-semibold disabled:opacity-50 transition-colors hover:bg-blue-600"
+            disabled={!form.name.trim() || !form.description.trim() || mutation.isPending || uploading}
+            className="w-full py-4 bg-gradient-to-r from-blue-600 via-indigo-600 to-violet-600 text-white rounded-2xl font-bold shadow-xl shadow-indigo-100 disabled:opacity-50 transition-all hover:translate-y-[-1px] active:scale-[0.98] mt-2 mb-4"
           >
-            {mutation.isPending ? t('saving') : editTarget ? t('exerciseEditSubmit') : t('exerciseAddSubmit')}
+            {mutation.isPending || uploading ? (
+              <div className="flex items-center justify-center gap-2">
+                <div className="w-4 h-4 border-2 border-white/30 border-t-white rounded-full animate-spin" />
+                {uploading ? t('exerciseVideoUploading') : t('saving')}
+              </div>
+            ) : editTarget ? t('exerciseEditSubmit') : t('exerciseAddSubmit')}
           </button>
+
         </div>
       </div>
+    </div>
+  );
+}
+
+function ExerciseVideoModal({ url, onClose }: { url: string; onClose: () => void }) {
+  const t = useT();
+  const videoRef = useRef<HTMLVideoElement>(null);
+  const [playing, setPlaying] = useState(false);
+  const [progress, setProgress] = useState(0);
+  const [duration, setDuration] = useState(0);
+  const [currentTime, setCurrentTime] = useState(0);
+  const [speed, setSpeed] = useState(1);
+  const [showSpeed, setShowSpeed] = useState(false);
+
+  const fmt = (s: number) => {
+    const m = Math.floor(s / 60);
+    const sec = Math.floor(s % 60);
+    return `${m}:${sec.toString().padStart(2, '0')}`;
+  };
+
+  const togglePlay = () => {
+    const v = videoRef.current;
+    if (!v) return;
+    if (v.paused) { v.play(); setPlaying(true); }
+    else { v.pause(); setPlaying(false); }
+  };
+
+  const handleSeek = (e: React.ChangeEvent<HTMLInputElement>) => {
+    const v = videoRef.current;
+    if (!v) return;
+    const t = Number(e.target.value);
+    v.currentTime = t;
+    setCurrentTime(t);
+    setProgress((t / (duration || 1)) * 100);
+  };
+
+  const handleSpeed = (s: number) => {
+    if (videoRef.current) videoRef.current.playbackRate = s;
+    setSpeed(s);
+    setShowSpeed(false);
+  };
+
+  const handleFullscreen = () => {
+    const v = videoRef.current;
+    if (!v) return;
+    if (document.fullscreenElement) document.exitFullscreen();
+    else v.requestFullscreen?.();
+  };
+
+  return (
+    <div className="fixed inset-0 bg-black/90 z-[60] flex flex-col items-center justify-center p-4 backdrop-blur-md animate-in fade-in duration-300">
+      <button
+        onClick={onClose}
+        className="absolute top-6 right-6 text-white/50 hover:text-white p-2 transition-colors z-10"
+      >
+        <svg className="w-8 h-8" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M6 18L18 6M6 6l12 12" /></svg>
+      </button>
+
+      <div className="w-full max-w-4xl bg-black rounded-3xl overflow-hidden shadow-2xl ring-1 ring-white/10">
+        {/* 영상 */}
+        <div className="relative aspect-video cursor-pointer" onClick={togglePlay}>
+          <video
+            ref={videoRef}
+            src={url}
+            className="w-full h-full object-contain"
+            autoPlay
+            playsInline
+            onPlay={() => setPlaying(true)}
+            onPause={() => setPlaying(false)}
+            onLoadedMetadata={() => setDuration(videoRef.current?.duration ?? 0)}
+            onTimeUpdate={() => {
+              const v = videoRef.current;
+              if (!v) return;
+              setCurrentTime(v.currentTime);
+              setProgress((v.currentTime / (v.duration || 1)) * 100);
+            }}
+            onEnded={() => setPlaying(false)}
+          />
+          {/* Play overlay */}
+          {!playing && (
+            <div className="absolute inset-0 flex items-center justify-center bg-black/20">
+              <div className="bg-white/20 backdrop-blur-md p-5 rounded-full">
+                <svg className="w-10 h-10 text-white" fill="currentColor" viewBox="0 0 24 24"><path d="M8 5v14l11-7z" /></svg>
+              </div>
+            </div>
+          )}
+          {/* Badge */}
+          <div className="absolute top-4 left-4">
+            <div className="flex items-center gap-2 px-3 py-1.5 bg-white/10 backdrop-blur-md rounded-full border border-white/10">
+              <div className="w-2 h-2 bg-blue-500 rounded-full animate-pulse" />
+              <span className="text-[10px] text-white font-medium uppercase tracking-wider">Demo Video</span>
+            </div>
+          </div>
+        </div>
+
+        {/* 컨트롤 바 */}
+        <div className="px-4 pb-4 pt-2 bg-black">
+          {/* Progress */}
+          <input
+            type="range"
+            min={0}
+            max={duration || 100}
+            value={currentTime}
+            step={0.1}
+            onChange={handleSeek}
+            className="w-full h-1 accent-blue-500 mb-2 cursor-pointer"
+          />
+          <div className="flex items-center justify-between gap-3">
+            {/* Play/Pause */}
+            <button onClick={togglePlay} className="text-white hover:text-blue-400 transition-colors">
+              {playing ? (
+                <svg className="w-6 h-6" fill="currentColor" viewBox="0 0 24 24"><path d="M6 19h4V5H6v14zm8-14v14h4V5h-4z"/></svg>
+              ) : (
+                <svg className="w-6 h-6" fill="currentColor" viewBox="0 0 24 24"><path d="M8 5v14l11-7z"/></svg>
+              )}
+            </button>
+
+            {/* Time */}
+            <span className="text-white/60 text-xs font-mono tabular-nums">
+              {fmt(currentTime)} / {fmt(duration)}
+            </span>
+
+            <div className="flex-1" />
+
+            {/* Speed */}
+            <div className="relative">
+              <button
+                onClick={() => setShowSpeed(!showSpeed)}
+                className="text-white/60 hover:text-white text-xs font-medium px-2 py-1 rounded border border-white/20 hover:border-white/40 transition-colors"
+              >
+                {speed}x
+              </button>
+              {showSpeed && (
+                <div className="absolute bottom-full right-0 mb-2 bg-gray-900 rounded-xl overflow-hidden shadow-xl border border-white/10">
+                  {[0.5, 0.75, 1, 1.25, 1.5, 2].map((s) => (
+                    <button
+                      key={s}
+                      onClick={() => handleSpeed(s)}
+                      className={`block w-full px-4 py-2 text-sm text-left hover:bg-white/10 transition-colors ${speed === s ? 'text-blue-400 font-semibold' : 'text-white/80'}`}
+                    >
+                      {s}x {speed === s ? '✓' : ''}
+                    </button>
+                  ))}
+                </div>
+              )}
+            </div>
+
+            {/* Fullscreen */}
+            <button onClick={handleFullscreen} className="text-white/60 hover:text-white transition-colors">
+              <svg className="w-5 h-5" fill="none" stroke="currentColor" strokeWidth={2} viewBox="0 0 24 24">
+                <path strokeLinecap="round" strokeLinejoin="round" d="M4 8V4m0 0h4M4 4l5 5m11-1V4m0 0h-4m4 0l-5 5M4 16v4m0 0h4m-4 0l5-5m11 5v-4m0 4h-4m4 0l-5-5"/>
+              </svg>
+            </button>
+          </div>
+        </div>
+      </div>
+
+      <p className="mt-6 text-white/40 text-sm font-medium">{t('exerciseVideoInstruction')}</p>
     </div>
   );
 }
@@ -307,12 +564,15 @@ export default function ExercisePage() {
   const queryClient = useQueryClient();
   const [category, setCategory] = useState<Category>('all');
   const [showAddModal, setShowAddModal] = useState(false);
+  const [playingVideoUrl, setPlayingVideoUrl] = useState<string | null>(null);
   const t = useT();
 
   const { data: todayRec, isFetching: todayLoading, refetch: refetchToday } = useQuery({
     queryKey: ['exercises', 'today'],
     queryFn: ({ signal }) => axios.get('/api/exercises/today', { signal }).then((r) => r.data),
     retry: 0,
+    enabled: false,  // 버튼 클릭 시에만 수동 실행
+    staleTime: Infinity, // 한 번 받으면 자동 갱신 안 함
   });
 
   const { data: exercises } = useQuery<Exercise[]>({
@@ -322,6 +582,14 @@ export default function ExercisePage() {
         .get(`/api/exercises${category !== 'all' ? `?category=${category}` : ''}`)
         .then((r) => r.data),
   });
+
+  const { data: todayLogs } = useQuery<any[]>({
+    queryKey: ['exercises', 'logs', 'today'],
+    queryFn: () => axios.get('/api/exercises/logs?days=1').then((r) => r.data),
+  });
+
+  const completedTodayIds = new Set(todayLogs?.map((l) => l.exerciseId) ?? []);
+  const completedTodayNames = new Set(todayLogs?.map((l) => l.exercise?.name) ?? []);
 
 
   const { data: favorites } = useQuery<Exercise[]>({
@@ -371,7 +639,10 @@ export default function ExercisePage() {
   const completeMutation = useMutation({
     mutationFn: ({ id, exercise }: { id: number; exercise?: Exercise }) =>
       axios.post(`/api/exercises/${id}/complete`, id === 0 ? { exercise } : {}),
-    onSuccess: () => queryClient.invalidateQueries({ queryKey: ['exercises', 'logs'] }),
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ['exercises', 'logs'] });
+      queryClient.invalidateQueries({ queryKey: ['exercises', 'logs', 'today'] });
+    },
   });
 
   const deleteMutation = useMutation({
@@ -385,17 +656,17 @@ export default function ExercisePage() {
   return (
     <div className="p-4">
       <PageHeader title={t('exerciseTitle')} showBack />
-      <div className="flex justify-end mb-3">
+      <div className="flex justify-end items-center mb-3">
         <button
           onClick={() => setShowAddModal(true)}
-          className="flex items-center gap-1.5 px-3 py-1.5 bg-blue-50 text-blue-600 rounded-xl text-sm font-medium"
+          className="flex items-center gap-1.5 px-4 py-2 bg-blue-50 text-blue-600 rounded-xl text-sm font-semibold shadow-sm hover:bg-blue-100 transition-colors"
         >
           {t('exerciseAddBtn')}
         </button>
       </div>
 
       {showAddModal && (
-        <ExerciseModal onClose={() => setShowAddModal(false)} />
+        <ExerciseModal onClose={() => setShowAddModal(false)} tr={tr} />
       )}
 
       {/* 오늘의 추천 */}
@@ -442,16 +713,19 @@ export default function ExercisePage() {
               {todayRec.exercises.filter((ex: Exercise) => !favoriteNames.has(ex.name)).map((ex: Exercise, i: number) => {
                 const isFav = ex.id === 0 ? favoriteNames.has(ex.name) : favoriteIds.has(ex.id);
                 const realId = ex.id === 0 && isFav ? (favoriteNameToId.get(ex.name) ?? 0) : ex.id;
+                const isDone = ex.id === 0 ? completedTodayNames.has(ex.name) : completedTodayIds.has(ex.id);
                 return (
                   <ExerciseCard
                     key={ex.id || `ai-${i}`}
                     exercise={ex}
-                    onComplete={() => completeMutation.mutate({ id: ex.id, exercise: ex.id === 0 ? ex : undefined })}
+                    isCompleted={isDone}
+                    onToggle={() => completeMutation.mutate({ id: ex.id, exercise: ex.id === 0 ? ex : undefined })}
                     isPending={completeMutation.isPending}
                     isFavorite={isFav}
                     onToggleFavorite={() => toggleFavoriteMutation.mutate({ id: realId, isFav, exercise: !isFav && ex.id === 0 ? ex : undefined })}
                     defaultExpanded
                     tr={tr}
+                    onPlayVideo={setPlayingVideoUrl}
                   />
                 );
               })}
@@ -470,15 +744,16 @@ export default function ExercisePage() {
           <h2 className="font-semibold text-gray-700 mb-2">{t('exerciseFavorites')}</h2>
           <div className="space-y-3">
             {favorites.map((ex) => (
-              <ExerciseCard
+            <ExerciseCard
                 key={ex.id}
                 exercise={ex}
-                onComplete={() => completeMutation.mutate({ id: ex.id })}
+                isCompleted={completedTodayIds.has(ex.id)}
+                onToggle={() => completeMutation.mutate({ id: ex.id })}
                 isPending={completeMutation.isPending}
                 isFavorite
                 onToggleFavorite={() => toggleFavoriteMutation.mutate({ id: ex.id, isFav: true })}
-                onDelete={() => deleteMutation.mutate(ex.id)}
                 tr={tr}
+                onPlayVideo={setPlayingVideoUrl}
               />
             ))}
           </div>
@@ -486,7 +761,7 @@ export default function ExercisePage() {
       )}
 
       {/* 전체 운동 목록 */}
-      <div>
+      <div id="all-exercises">
         <h2 className="font-semibold text-gray-700 mb-3">{t('exerciseAllTitle')}</h2>
         <div className="flex gap-2 mb-4">
           {[
@@ -513,16 +788,23 @@ export default function ExercisePage() {
             <ExerciseCard
               key={ex.id}
               exercise={ex}
-              onComplete={() => completeMutation.mutate({ id: ex.id })}
+              isCompleted={completedTodayIds.has(ex.id)}
+              onToggle={() => completeMutation.mutate({ id: ex.id })}
               isPending={completeMutation.isPending}
               isFavorite={favoriteIds.has(ex.id)}
               onToggleFavorite={() => toggleFavoriteMutation.mutate({ id: ex.id, isFav: favoriteIds.has(ex.id) })}
-              onDelete={() => deleteMutation.mutate(ex.id)}
               tr={tr}
+              onPlayVideo={setPlayingVideoUrl}
             />
           ))}
         </div>
       </div>
+      {playingVideoUrl && (
+        <ExerciseVideoModal 
+          url={playingVideoUrl} 
+          onClose={() => setPlayingVideoUrl(null)} 
+        />
+      )}
     </div>
   );
 }

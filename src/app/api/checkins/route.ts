@@ -9,7 +9,7 @@ const createSchema = z.object({
   condition: z.number().int().min(1).max(5),
   painLevel: z.number().int().min(0).max(10),
   sleepHours: z.number().min(0).max(24).optional(),
-  mealStatus: z.enum(['good', 'fair', 'poor']).optional(),
+  mealStatus: z.enum(['Good', 'Fair', 'Poor']).optional(),
   symptoms: z.array(z.string()).default([]),
   memo: z.string().max(500).optional(),
 });

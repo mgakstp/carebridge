@@ -13,7 +13,7 @@ export async function GET() {
 
   const { data: latestCheckin } = await supabase
     .from('CheckIn')
-    .select('symptoms, painLevel')
+    .select('condition, symptoms, painLevel')
     .eq('patientId', patient.id)
     .order('createdAt', { ascending: false })
     .limit(1)
@@ -25,7 +25,8 @@ export async function GET() {
 
   const symptoms = (latestCheckin.symptoms as string[]) ?? [];
   const painLevel = latestCheckin.painLevel ?? 0;
+  const condition = latestCheckin.condition ?? 3;
 
-  const result = await getTodayRecommendations(patient.id, symptoms, patient.canStrength, painLevel);
+  const result = await getTodayRecommendations(patient.id, symptoms, patient.canStrength, painLevel, condition);
   return NextResponse.json(result);
 }

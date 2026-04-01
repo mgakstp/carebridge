@@ -3,7 +3,13 @@ import { createClient } from '@supabase/supabase-js';
 // 서버 전용 — service_role 키로 RLS 우회
 export const supabase = createClient(
   process.env.NEXT_PUBLIC_SUPABASE_URL!,
-  process.env.SUPABASE_SERVICE_ROLE_KEY!
+  process.env.SUPABASE_SERVICE_ROLE_KEY!,
+  {
+    auth: {
+      autoRefreshToken: false,
+      persistSession: false,
+    },
+  }
 );
 
 // 공용 헬퍼 - 모든 환자 목록 가져오기

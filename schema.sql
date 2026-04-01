@@ -35,9 +35,21 @@ create table if not exists "Patient" (
   "ageGroup" text,
   "treatmentStage" text,
   "canStrength" boolean not null default true,
-  "createdAt" timestamptz not null default now(),
-  "updatedAt" timestamptz not null default now()
+  "updatedAt" timestamptz not null default now(),
+  unique("userId", nickname)
 );
+
+-- 기존 테이블 유니크 제약 조건 추가 (중복이 있을 수 있으므로 수동 처리가 필요할 수 있음)
+DO $$ 
+BEGIN 
+  IF NOT EXISTS (SELECT 1 FROM pg_constraint WHERE conname = 'Patient_userId_nickname_key') THEN
+    -- 중복 데이터가 있다면 임시로 하나만 남기고 삭제
+    DELETE FROM "Patient" a USING "Patient" b 
+    WHERE a.id > b.id AND a."userId" = b."userId" AND a.nickname = b.nickname;
+    
+    ALTER TABLE "Patient" ADD CONSTRAINT "Patient_userId_nickname_key" UNIQUE ("userId", nickname);
+  END IF;
+END $$;
 
 -- 일일 체크인
 create table if not exists "CheckIn" (
@@ -61,8 +73,10 @@ create table if not exists "Exercise" (
   category text not null,
   "targetSymptoms" text[] not null default '{}',
   "durationMin" int not null default 5,
-  difficulty text not null default 'easy'
+  difficulty text not null default 'easy',
+  "videoUrl" text
 );
+ALTER TABLE "Exercise" ADD COLUMN IF NOT EXISTS "videoUrl" text;
 
 -- 운동 완료 로그
 create table if not exists "ExerciseLog" (
@@ -178,9 +192,14 @@ BEGIN
   ON CONFLICT (provider, "providerAccountId") DO NOTHING;
 
   -- ── Patient ──────────────────────────────────────────────
-  INSERT INTO "Patient" ("userId", nickname, "ageGroup", "treatmentStage", "canStrength", "createdAt", "updatedAt")
-  VALUES (v_user_id, 'Mom', '70s', 'Chemotherapy (Cycle 3–4)', true, '2026-03-01 00:00:00+00', '2026-03-01 00:00:00+00')
-  RETURNING id INTO v_pat_id;
+  -- 중복 방지를 위해 기존 환자 확인
+  v_pat_id := (SELECT id FROM "Patient" WHERE "userId" = v_user_id AND nickname = 'Mom' LIMIT 1);
+  
+  IF v_pat_id IS NULL THEN
+    INSERT INTO "Patient" ("userId", nickname, "ageGroup", "treatmentStage", "canStrength", "createdAt", "updatedAt")
+    VALUES (v_user_id, 'Mom', '70s', 'Chemotherapy (Cycle 3–4)', true, '2026-03-01 00:00:00+00', '2026-03-01 00:00:00+00')
+    RETURNING id INTO v_pat_id;
+  END IF;
 
   -- ── Symptoms ─────────────────────────────────────────────
   INSERT INTO "Symptom" ("patientId", name, "createdAt") VALUES
@@ -198,39 +217,40 @@ BEGIN
   INSERT INTO "CheckIn"
     ("patientId", condition, "painLevel", "sleepHours", "mealStatus", symptoms, memo, "checkinDate", "createdAt")
   VALUES
-  (v_pat_id,3,4,7.0,'fair',  ARRAY['Fatigue'],                              'Feeling a bit tired today, took a short walk in the garden',               '2026-03-01','2026-03-01 09:15:00+00'),
-  (v_pat_id,4,3,7.5,'good',  ARRAY['Fatigue'],                              'Better day — good appetite at lunch',                                       '2026-03-02','2026-03-02 08:45:00+00'),
-  (v_pat_id,4,2,8.0,'good',  '{}'::text[],                                  'Great day! Walked 20 minutes outside',                                      '2026-03-03','2026-03-03 09:00:00+00'),
-  (v_pat_id,3,4,6.5,'fair',  ARRAY['Fatigue','Pain'],                       'Some back pain in the evening',                                             '2026-03-04','2026-03-04 09:30:00+00'),
-  (v_pat_id,3,5,6.0,'fair',  ARRAY['Fatigue','Nausea'],                     'Feeling anxious about chemo tomorrow',                                      '2026-03-05','2026-03-05 09:00:00+00'),
+  (v_pat_id,3,4,7.0,'Fair',  ARRAY['Fatigue'],                              'Feeling a bit tired today, took a short walk in the garden',               '2026-03-01','2026-03-01 09:15:00+00'),
+  (v_pat_id,4,3,7.5,'Good',  ARRAY['Fatigue'],                              'Better day — good appetite at lunch',                                       '2026-03-02','2026-03-02 08:45:00+00'),
+  (v_pat_id,4,2,8.0,'Good',  '{}'::text[],                                  'Great day! Walked 20 minutes outside',                                      '2026-03-03','2026-03-03 09:00:00+00'),
+  (v_pat_id,3,4,6.5,'Fair',  ARRAY['Fatigue','Pain'],                       'Some back pain in the evening',                                             '2026-03-04','2026-03-04 09:30:00+00'),
+  (v_pat_id,3,5,6.0,'Fair',  ARRAY['Fatigue','Nausea'],                     'Feeling anxious about chemo tomorrow',                                      '2026-03-05','2026-03-05 09:00:00+00'),
   -- Chemo session 3
-  (v_pat_id,2,7,5.0,'poor',  ARRAY['Nausea','Fatigue','Pain'],              'Chemo session 3 today. Very nauseous in the afternoon',                     '2026-03-06','2026-03-06 20:00:00+00'),
-  (v_pat_id,2,7,4.5,'poor',  ARRAY['Nausea','Fatigue','Appetite loss'],     'Very hard day. Could barely eat anything',                                  '2026-03-07','2026-03-07 10:00:00+00'),
-  (v_pat_id,2,6,5.0,'poor',  ARRAY['Nausea','Fatigue','Dizziness'],         'Side effects still strong. Called nurse line',                              '2026-03-08','2026-03-08 10:30:00+00'),
-  (v_pat_id,3,5,5.5,'poor',  ARRAY['Fatigue','Appetite loss'],              'Slowly improving. Managed some soup',                                       '2026-03-09','2026-03-09 09:45:00+00'),
-  (v_pat_id,3,4,6.0,'fair',  ARRAY['Fatigue','Nausea'],                     'Better than yesterday. Short walk inside',                                  '2026-03-10','2026-03-10 09:15:00+00'),
-  (v_pat_id,4,3,7.0,'fair',  ARRAY['Fatigue'],                              'Feeling more like herself',                                                 '2026-03-11','2026-03-11 08:30:00+00'),
-  (v_pat_id,4,2,8.0,'good',  '{}'::text[],                                  'Good day! Enjoyed a full meal. Watched TV together in the evening',         '2026-03-12','2026-03-12 09:00:00+00'),
-  (v_pat_id,5,2,8.5,'good',  '{}'::text[],                                  'Best day this week — even helped with light cooking',                       '2026-03-13','2026-03-13 08:45:00+00'),
-  (v_pat_id,4,3,7.5,'good',  ARRAY['Fatigue'],                              'Slightly tired after the good days but still positive',                     '2026-03-14','2026-03-14 09:00:00+00'),
-  (v_pat_id,4,3,7.0,'fair',  ARRAY['Fatigue'],                              'Hospital follow-up. Doctor said counts look stable',                        '2026-03-15','2026-03-15 09:30:00+00'),
-  (v_pat_id,4,2,8.0,'good',  '{}'::text[],                                  'Quiet Sunday at home. Watched a movie together',                            '2026-03-16','2026-03-16 09:00:00+00'),
-  (v_pat_id,4,2,8.0,'good',  '{}'::text[],                                  'Enjoyed a video call with relatives',                                       '2026-03-17','2026-03-17 09:15:00+00'),
-  (v_pat_id,3,4,7.0,'fair',  ARRAY['Fatigue','Pain'],                       'Mild joint pain appeared',                                                  '2026-03-18','2026-03-18 09:00:00+00'),
-  (v_pat_id,3,4,6.5,'fair',  ARRAY['Fatigue','Insomnia'],                   'Had trouble sleeping last night',                                           '2026-03-19','2026-03-19 10:00:00+00'),
-  (v_pat_id,4,3,7.5,'good',  ARRAY['Fatigue'],                              'Slept better. Felt refreshed',                                              '2026-03-20','2026-03-20 08:30:00+00'),
-  (v_pat_id,4,2,8.0,'good',  '{}'::text[],                                  'Short walk in the garden. Good energy',                                     '2026-03-21','2026-03-21 09:00:00+00'),
-  (v_pat_id,4,3,7.0,'fair',  ARRAY['Fatigue'],                              'Mild fatigue in the afternoon',                                             '2026-03-22','2026-03-22 09:15:00+00'),
-  (v_pat_id,3,3,7.0,'fair',  ARRAY['Fatigue'],                              'A bit tired after the busy weekend',                                        '2026-03-23','2026-03-23 09:00:00+00'),
-  (v_pat_id,3,4,7.0,'fair',  ARRAY['Fatigue','Nausea'],                     'Mild nausea — nervous about upcoming chemo',                               '2026-03-24','2026-03-24 09:00:00+00'),
-  (v_pat_id,3,5,6.5,'fair',  ARRAY['Fatigue','Pain'],                       'Preparing for chemo session',                                               '2026-03-25','2026-03-25 09:30:00+00'),
+  (v_pat_id,2,7,5.0,'Poor',  ARRAY['Nausea','Fatigue','Pain'],              'Chemo session 3 today. Very nauseous in the afternoon',                     '2026-03-06','2026-03-06 20:00:00+00'),
+  (v_pat_id,2,7,4.5,'Poor',  ARRAY['Nausea','Fatigue','Appetite loss'],     'Very hard day. Could barely eat anything',                                  '2026-03-07','2026-03-07 10:00:00+00'),
+  (v_pat_id,2,6,5.0,'Poor',  ARRAY['Nausea','Fatigue','Dizziness'],         'Side effects still strong. Called nurse line',                              '2026-03-08','2026-03-08 10:30:00+00'),
+  (v_pat_id,3,5,5.5,'Poor',  ARRAY['Fatigue','Appetite loss'],              'Slowly improving. Managed some soup',                                       '2026-03-09','2026-03-09 09:45:00+00'),
+  (v_pat_id,3,4,6.0,'Fair',  ARRAY['Fatigue','Nausea'],                     'Better than yesterday. Short walk inside',                                  '2026-03-10','2026-03-10 09:15:00+00'),
+  (v_pat_id,4,3,7.0,'Fair',  ARRAY['Fatigue'],                              'Feeling more like herself',                                                 '2026-03-11','2026-03-11 08:30:00+00'),
+  (v_pat_id,4,2,8.0,'Good',  '{}'::text[],                                  'Good day! Enjoyed a full meal. Watched TV together in the evening',         '2026-03-12','2026-03-12 09:00:00+00'),
+  (v_pat_id,5,2,8.5,'Good',  '{}'::text[],                                  'Best day this week — even helped with light cooking',                       '2026-03-13','2026-03-13 08:45:00+00'),
+  (v_pat_id,4,3,7.5,'Good',  ARRAY['Fatigue'],                              'Slightly tired after the good days but still positive',                     '2026-03-14','2026-03-14 09:00:00+00'),
+  (v_pat_id,4,3,7.0,'Fair',  ARRAY['Fatigue'],                              'Hospital follow-up. Doctor said counts look stable',                        '2026-03-15','2026-03-15 09:30:00+00'),
+  (v_pat_id,4,2,8.0,'Good',  '{}'::text[],                                  'Quiet Sunday at home. Watched a movie together',                            '2026-03-16','2026-03-16 09:00:00+00'),
+  (v_pat_id,4,2,8.0,'Good',  '{}'::text[],                                  'Enjoyed a video call with relatives',                                       '2026-03-17','2026-03-17 09:15:00+00'),
+  (v_pat_id,3,4,7.0,'Fair',  ARRAY['Fatigue','Pain'],                       'Mild joint pain appeared',                                                  '2026-03-18','2026-03-18 09:00:00+00'),
+  (v_pat_id,3,4,6.5,'Fair',  ARRAY['Fatigue','Insomnia'],                   'Had trouble sleeping last night',                                           '2026-03-19','2026-03-19 10:00:00+00'),
+  (v_pat_id,4,3,7.5,'Good',  ARRAY['Fatigue'],                              'Slept better. Felt refreshed',                                              '2026-03-20','2026-03-20 08:30:00+00'),
+  (v_pat_id,4,2,8.0,'Good',  '{}'::text[],                                  'Short walk in the garden. Good energy',                                     '2026-03-21','2026-03-21 09:00:00+00'),
+  (v_pat_id,4,3,7.0,'Fair',  ARRAY['Fatigue'],                              'Mild fatigue in the afternoon',                                             '2026-03-22','2026-03-22 09:15:00+00'),
+  (v_pat_id,3,3,7.0,'Fair',  ARRAY['Fatigue'],                              'A bit tired after the busy weekend',                                        '2026-03-23','2026-03-23 09:00:00+00'),
+  (v_pat_id,3,4,7.0,'Fair',  ARRAY['Fatigue','Nausea'],                     'Mild nausea — nervous about upcoming chemo',                               '2026-03-24','2026-03-24 09:00:00+00'),
+  (v_pat_id,3,5,6.5,'Fair',  ARRAY['Fatigue','Pain'],                       'Preparing for chemo session',                                               '2026-03-25','2026-03-25 09:30:00+00'),
   -- Chemo session 4
-  (v_pat_id,2,8,4.0,'poor',  ARRAY['Nausea','Fatigue','Pain','Dizziness'],  'Chemotherapy session 4. Anti-nausea meds administered',                    '2026-03-26','2026-03-26 21:00:00+00'),
-  (v_pat_id,2,7,4.5,'poor',  ARRAY['Nausea','Fatigue','Appetite loss','Dizziness'],'Rough night. Very weak today',                                       '2026-03-27','2026-03-27 11:00:00+00'),
-  (v_pat_id,2,6,5.0,'poor',  ARRAY['Nausea','Fatigue','Mouth sores'],       'Mouth sores appeared. Contacted nurse line',                               '2026-03-28','2026-03-28 10:00:00+00'),
-  (v_pat_id,3,5,5.5,'poor',  ARRAY['Fatigue','Appetite loss'],              'Slightly better. Managed some porridge',                                    '2026-03-29','2026-03-29 10:30:00+00'),
-  (v_pat_id,3,4,6.0,'fair',  ARRAY['Fatigue'],                              'Improving slowly. Hoping for a better April',                               '2026-03-30','2026-03-30 09:15:00+00'),
-  (v_pat_id,3,4,6.5,'fair',  ARRAY['Fatigue','Nausea'],                     'End of March. Grateful for the family''s support',                         '2026-03-31','2026-03-31 09:00:00+00');
+  (v_pat_id,2,8,4.0,'Poor',  ARRAY['Nausea','Fatigue','Pain','Dizziness'],  'Chemotherapy session 4. Anti-nausea meds administered',                    '2026-03-26','2026-03-26 21:00:00+00'),
+  (v_pat_id,2,7,4.5,'Poor',  ARRAY['Nausea','Fatigue','Appetite loss','Dizziness'],'Rough night. Very weak today',                                       '2026-03-27','2026-03-27 11:00:00+00'),
+  (v_pat_id,2,6,5.0,'Poor',  ARRAY['Nausea','Fatigue','Mouth sores'],       'Mouth sores appeared. Contacted nurse line',                               '2026-03-28','2026-03-28 10:00:00+00'),
+  (v_pat_id,3,5,5.5,'Poor',  ARRAY['Fatigue','Appetite loss'],              'Slightly better. Managed some porridge',                                    '2026-03-29','2026-03-29 10:30:00+00'),
+  (v_pat_id,3,4,6.0,'Fair',  ARRAY['Fatigue'],                              'Improving slowly. Hoping for a better April',                               '2026-03-30','2026-03-30 09:15:00+00'),
+  (v_pat_id,3,4,6.5,'Fair',  ARRAY['Fatigue','Nausea'],                     'End of March. Grateful for the family''s support',                         '2026-03-31','2026-03-31 09:00:00+00');
+
 
   -- ── Caregiver Moods ──────────────────────────────────────
   INSERT INTO "CaregiverMood" ("userId", "moodDate", mood, stress, note, "createdAt") VALUES
@@ -370,6 +390,24 @@ BEGIN
     }'::jsonb,
     '2026-03-31 14:00:00+00'
   );
+
+  -- ── Default Exercises ────────────────────────────────────
+  INSERT INTO "Exercise" (name, description, category, "targetSymptoms", "durationMin", difficulty, "videoUrl")
+  VALUES
+    ('Neck Stretch', 'Gently tilt your head towards your shoulder. Hold for 15 seconds.', 'stretch', ARRAY['Fatigue', 'Pain'], 5, 'easy', 'https://v.ftscrt.com/video/9/2/2/9222622.mp4'),
+    ('Ankle Rotation', 'Rotate your ankles in a circular motion. 10 times each side.', 'stretch', ARRAY['Fatigue', 'Dizziness'], 3, 'easy', 'https://v.ftscrt.com/video/9/2/2/9222625.mp4'),
+    ('Seated Row', 'Sit straight, pull your arms back as if rowing. Repeat 12 times.', 'strength', ARRAY['Fatigue'], 10, 'medium', 'https://v.ftscrt.com/video/9/2/2/9222628.mp4'),
+    ('Calf Raise', 'Stand behind a chair, lift your heels and hold. Repeat 15 times.', 'strength', ARRAY['Pain'], 8, 'easy', 'https://v.ftscrt.com/video/9/2/2/9222631.mp4'),
+    ('Wrist Stretch', 'Extend one arm, fingers down. Gently pull back for 15 seconds.', 'stretch', ARRAY['Fatigue'], 5, 'easy', 'https://v.ftscrt.com/video/9/2/2/9222634.mp4'),
+    ('Shoulder Rolls', 'Slowly roll your shoulders forward, then back. Repeat 10 times.', 'stretch', ARRAY['Fatigue', 'Pain'], 3, 'easy', 'https://v.ftscrt.com/video/9/2/2/9222637.mp4'),
+    ('Hamstring Stretch', 'Sit on edge of chair, extend one leg. Lean forward gently.', 'stretch', ARRAY['Pain'], 8, 'easy', 'https://v.ftscrt.com/video/9/2/2/9222640.mp4'),
+    ('Side Bend', 'Stand tall, reach one arm overhead and lean to the side.', 'stretch', ARRAY['Fatigue'], 5, 'medium', 'https://v.ftscrt.com/video/9/2/2/9222643.mp4'),
+    ('Chest Opener', 'Clasp hands behind back, gently lift arms. Hold for 15 seconds.', 'stretch', ARRAY['Fatigue'], 5, 'easy', 'https://v.ftscrt.com/video/9/2/2/9222646.mp4'),
+    ('Wall Push-up', 'Face a wall, hands on wall at shoulder height. Push back.', 'strength', ARRAY['Fatigue', 'Pain'], 10, 'medium', 'https://v.ftscrt.com/video/9/2/2/9222649.mp4'),
+    ('Seated Leg Extension', 'Sit straight, lift one leg to horizontal and hold.', 'strength', ARRAY['Fatigue'], 10, 'easy', 'https://v.ftscrt.com/video/9/2/2/9222652.mp4'),
+    ('Knee Lifts', 'March in place, lifting knees high. 20 repetitions total.', 'strength', ARRAY['Fatigue'], 10, 'medium', 'https://v.ftscrt.com/video/9/2/2/9222655.mp4'),
+    ('Bicep Curl', 'Use a water bottle or light weight. 12 repetitions each arm.', 'strength', ARRAY['Fatigue'], 8, 'medium', 'https://v.ftscrt.com/video/9/2/2/9222658.mp4'),
+    ('Glute Bridge', 'Lie on back, knees bent. Lift hips towards ceiling.', 'strength', ARRAY['Pain'], 10, 'medium', 'https://v.ftscrt.com/video/9/2/2/9222661.mp4');
 
   END IF;
 

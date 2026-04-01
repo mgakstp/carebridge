@@ -40,6 +40,29 @@ export async function POST(req: NextRequest, { params }: { params: Promise<{ id:
 
   if (!exerciseId) return NextResponse.json({ error: 'invalid exerciseId' }, { status: 400 });
 
+  // 오늘 이미 완료했는지 확인 (KST 기준 오늘의 시작/끝 처리 권장되나 단순성 위해 24시간 이내 또는 현재 날짜 비교)
+  // 여기서는 단순히 가장 최근 기록 하나를 확인하여 토글 처리
+  const { data: existingLog } = await supabase
+    .from('ExerciseLog')
+    .select('id')
+    .eq('patientId', patient.id)
+    .eq('exerciseId', exerciseId)
+    .gte('completedAt', new Date(new Date().setHours(0,0,0,0)).toISOString())
+    .order('completedAt', { ascending: false })
+    .limit(1)
+    .single();
+
+  if (existingLog) {
+    // 이미 있으면 삭제 (취소)
+    const { error: delError } = await supabase
+      .from('ExerciseLog')
+      .delete()
+      .eq('id', existingLog.id);
+    if (delError) return NextResponse.json({ error: delError.message }, { status: 500 });
+    return new NextResponse(null, { status: 204 });
+  }
+
+  // 없으면 생성 (완료)
   const { data: log, error } = await supabase
     .from('ExerciseLog')
     .insert({ patientId: patient.id, exerciseId, isCompleted: true })

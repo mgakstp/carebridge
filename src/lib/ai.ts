@@ -8,39 +8,65 @@ function delay(ms: number) {
 }
 
 export async function callZai(messages: Message[]): Promise<string> {
-  const model = process.env.ZAI_MODEL ?? 'glm-4-flash';
+  const model = process.env.ZAI_MODEL || 'glm-4.5-flash';
   const maxRetries = 3;
   const baseDelayMs = 500;
 
   for (let attempt = 1; attempt <= maxRetries + 1; attempt++) {
-    const response = await fetch('https://open.bigmodel.cn/api/paas/v4/chat/completions', {
-      method: 'POST',
-      headers: {
-        'Content-Type': 'application/json',
-        Authorization: `Bearer ${process.env.ZAI_API_KEY}`,
-      },
-      body: JSON.stringify({ model, messages }),
-    });
+    const controller = new AbortController();
+    const timeoutId = setTimeout(() => controller.abort(), 60000); // 60초 타임아웃
 
-    if (response.ok) {
-      const data = await response.json();
-      return data.choices[0].message.content as string;
+    try {
+      const response = await fetch('https://open.bigmodel.cn/api/paas/v4/chat/completions', {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          Authorization: `Bearer ${process.env.ZAI_API_KEY}`,
+        },
+        body: JSON.stringify({ model, messages }),
+        signal: controller.signal,
+      });
+
+      clearTimeout(timeoutId);
+
+      const status = response.status;
+      if (response.ok) {
+        const data = await response.json();
+        return data.choices[0].message.content as string;
+      }
+
+      const text = await response.text().catch(() => response.statusText);
+      console.error(`[AI API Error] Status: ${status}, Response: ${text}`);
+
+      const retryAfter = response.headers.get('Retry-After');
+      const retryAfterMs = retryAfter ? Number(retryAfter) * 1000 : NaN;
+
+      const isRetryable = status === 429 || [500, 502, 503, 504].includes(status);
+      if (isRetryable && attempt <= maxRetries) {
+        const jitter = Math.floor(Math.random() * 200);
+        const backoff = retryAfterMs && !Number.isNaN(retryAfterMs) ? retryAfterMs : baseDelayMs * 2 ** (attempt - 1);
+        await delay(backoff + jitter);
+        continue;
+      }
+
+      throw new Error(`AI API error: ${status} ${response.statusText} - ${text}`);
+    } catch (error: any) {
+      clearTimeout(timeoutId);
+      const isTimeout =
+        error.name === 'AbortError' ||
+        error.code === 'UND_ERR_HEADERS_TIMEOUT' ||
+        error.code === 'UND_ERR_CONNECT_TIMEOUT';
+
+      if (isTimeout) {
+        console.warn(`[AI API] Attempt ${attempt} failed (${error.code ?? error.name}). Retrying...`);
+        if (attempt <= maxRetries) {
+          await delay(baseDelayMs * 2 ** (attempt - 1));
+          continue;
+        }
+        throw new Error('AI API request timed out after multiple attempts');
+      }
+      throw error;
     }
-
-    const status = response.status;
-    const retryAfter = response.headers.get('Retry-After');
-    const retryAfterMs = retryAfter ? Number(retryAfter) * 1000 : NaN;
-
-    const isRetryable = status === 429 || [500, 502, 503, 504].includes(status);
-    if (isRetryable && attempt <= maxRetries) {
-      const jitter = Math.floor(Math.random() * 200);
-      const backoff = retryAfterMs && !Number.isNaN(retryAfterMs) ? retryAfterMs : baseDelayMs * 2 ** (attempt - 1);
-      await delay(backoff + jitter);
-      continue;
-    }
-
-    const text = await response.text().catch(() => response.statusText);
-    throw new Error(`AI API error: ${status} ${response.statusText}${text ? ` - ${text}` : ''}`);
   }
 
   throw new Error('AI API error: max retries exceeded');
@@ -58,27 +84,49 @@ export interface AIExercise {
 export async function recommendExercises(
   symptoms: string[],
   painLevel: number,
-  canStrength: boolean
+  canStrength: boolean,
+  pool: AIExercise[],
+  condition: number = 3
 ): Promise<AIExercise[]> {
+  const poolJson = JSON.stringify(pool.map(ex => ({
+    name: ex.name,
+    description: ex.description,
+    category: ex.category,
+    difficulty: ex.difficulty,
+    durationMin: ex.durationMin,
+    targetSymptoms: ex.targetSymptoms,
+  })));
+
+  // 컨디션 기반 강도 가이드라인
+  const conditionGuide =
+    condition <= 2
+      ? 'Patient condition is VERY POOR (1-2/5). Only recommend "easy" difficulty exercises under 5 minutes. Prefer seated or lying-down stretches.'
+      : condition === 3
+      ? 'Patient condition is FAIR (3/5). Prefer "easy" difficulty. Duration should be 5-10 minutes max.'
+      : 'Patient condition is GOOD (4-5/5). Any difficulty level is acceptable. Normal duration is fine.';
+
   const result = await callZai([
     {
       role: 'system',
       content:
         'You are an exercise recommendation assistant helping caregivers of cancer patients. ' +
-        'Recommend 2-3 safe, gentle exercises suited to the patient\'s current condition. ' +
+        'Based on the provided list of exercises, select 2-3 safe, gentle exercises best suited to the patient\'s current condition. ' +
         'Strictly prohibited: making diagnoses, claiming treatment effects, mentioning medications, suggesting alternatives to medical treatment, or recommending commercial products. ' +
-        'Exercises are complementary activities and do not replace medical treatment. Reflect this in descriptions. ' +
-        'Exercise names and descriptions must be written in English. ' +
-        'Respond ONLY with the JSON array below. Do not output any other text.\n' +
-        '[{"name":"exercise name","description":"movement description","category":"stretch or strength","durationMin":number,"difficulty":"easy/medium/hard","targetSymptoms":["symptom1"]}]',
+        'Reflect that these are complementary activities. ' +
+        'Respond ONLY with the JSON array containing the selected exercise objects from the pool.\n' +
+        'Output format: [{"name":"...","description":"...","category":"...","durationMin":...,"difficulty":"...","targetSymptoms":[...]}]',
     },
     {
       role: 'user',
       content:
-        `Patient status:\n- Symptoms: ${symptoms.length > 0 ? symptoms.join(', ') : 'None'}\n` +
+        `Exercise Pool (Select from these ONLY):\n${poolJson}\n\n` +
+        `Patient status:\n` +
+        `- Overall condition: ${condition}/5 (1=very poor, 5=very good)\n` +
+        `- Symptoms: ${symptoms.length > 0 ? symptoms.join(', ') : 'None'}\n` +
         `- Pain level: ${painLevel}/10\n` +
         `- Strength training capable: ${canStrength ? 'Yes' : 'No (stretching only)'}\n\n` +
-        'Please recommend 2-3 exercises suitable for the above condition as a JSON array.',
+        `Intensity guideline: ${conditionGuide}\n\n` +
+        'Select the 2-3 most suitable exercises from the pool and return as a JSON array.',
     },
   ]);
 

@@ -5,12 +5,14 @@ import { signOut } from 'next-auth/react';
 import { useMutation, useQuery } from '@tanstack/react-query';
 import { useRouter } from 'next/navigation';
 import axios from 'axios';
+import { CANCER_TYPES } from '@/lib/constants';
 
 export default function OnboardingPage() {
   const router = useRouter();
   const [form, setForm] = useState({
     nickname: '',
     ageGroup: '',
+    cancerType: '' as string,
     canStrength: true,
   });
 
@@ -26,7 +28,7 @@ export default function OnboardingPage() {
 
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
-    if (!form.nickname.trim()) return;
+    if (!form.nickname.trim() || !form.cancerType) return;
     mutation.mutate(form);
   };
 
@@ -104,6 +106,23 @@ export default function OnboardingPage() {
             />
           </div>
 
+          {/* Cancer Type */}
+          <div>
+            <label className="block text-sm font-medium text-gray-700 mb-1">
+              Cancer Type <span className="text-red-500">*</span>
+            </label>
+            <select
+              value={form.cancerType}
+              onChange={(e) => setForm((p) => ({ ...p, cancerType: e.target.value }))}
+              className="w-full border border-gray-300 rounded-xl p-3 focus:outline-none focus:ring-2 focus:ring-blue-500 shadow-sm bg-white"
+            >
+              <option value="">Select cancer type</option>
+              {CANCER_TYPES.map((type) => (
+                <option key={type} value={type}>{type}</option>
+              ))}
+            </select>
+          </div>
+
           {/* Strength training toggle */}
           <div className="bg-white rounded-xl p-4 border border-gray-200 shadow-sm">
             <div className="flex items-center justify-between">
@@ -131,7 +150,7 @@ export default function OnboardingPage() {
 
           <button
             type="submit"
-            disabled={!form.nickname.trim() || mutation.isPending}
+            disabled={!form.nickname.trim() || !form.cancerType || mutation.isPending}
             className="w-full py-4 bg-blue-500 text-white rounded-xl font-semibold hover:bg-blue-600 disabled:opacity-50 transition-colors shadow-sm"
           >
             {mutation.isPending ? 'Saving...' : hasPatients ? 'Add Patient' : 'Get Started'}

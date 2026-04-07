@@ -38,6 +38,7 @@ export async function POST(req: NextRequest) {
       mealDate: body.mealDate,
       mealType: body.mealType,
       appetite: body.appetite,
+      menu: body.menu ?? null,
       note: body.note ?? null,
     })
     .select()

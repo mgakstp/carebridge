@@ -6,7 +6,7 @@ import axios from 'axios';
 import { format } from 'date-fns';
 import PageHeader from '@/components/layout/PageHeader';
 
-type Tab = 'checkin' | 'schedule' | 'med' | 'meal';
+type Tab = 'checkin' | 'schedule' | 'med' | 'meal' | 'exercise';
 
 // ─── Types ───────────────────────────────────────────────────────────────────
 
@@ -33,6 +33,8 @@ interface MealLog {
   mealDate: string;
   mealType: string;
   appetite: number;
+  menu: string | null;
+  aiComment: string | null;
   note: string | null;
 }
 
@@ -449,7 +451,9 @@ function MealTab() {
   const today = format(new Date(), 'yyyy-MM-dd');
   const [adding, setAdding] = useState<string | null>(null);
   const [note, setNote] = useState('');
+  const [menu, setMenu] = useState('');
   const [appetite, setAppetite] = useState(3);
+  const [analyzingId, setAnalyzingId] = useState<number | null>(null);
 
   const { data: logs = [] } = useQuery<MealLog[]>({
     queryKey: ['meallogs', today],
@@ -457,13 +461,23 @@ function MealTab() {
   });
 
   const addMutation = useMutation({
-    mutationFn: (data: { mealType: string; appetite: number; note: string }) =>
+    mutationFn: (data: { mealType: string; appetite: number; menu: string; note: string }) =>
       axios.post('/api/records/meallogs', { ...data, mealDate: today }),
     onSuccess: () => {
       qc.invalidateQueries({ queryKey: ['meallogs', today] });
       setAdding(null);
       setNote('');
+      setMenu('');
       setAppetite(3);
+    },
+  });
+
+  const analyzeMutation = useMutation({
+    mutationFn: (data: { mealLogId: number; mealType: string; menu: string }) =>
+      axios.post('/api/records/meallogs/analyze', data).then((r) => r.data),
+    onSuccess: () => {
+      qc.invalidateQueries({ queryKey: ['meallogs', today] });
+      setAnalyzingId(null);
     },
   });
 
@@ -502,16 +516,31 @@ function MealTab() {
                         </span>
                       </div>
                     )}
+                    {log?.menu && <p className="text-xs text-gray-600 mt-0.5">{log.menu}</p>}
                     {log?.note && <p className="text-xs text-gray-400">{log.note}</p>}
                   </div>
                 </div>
                 {log ? (
-                  <button
-                    onClick={() => deleteMutation.mutate(log.id)}
-                    className="text-xs text-gray-400"
-                  >
-                    Delete
-                  </button>
+                  <div className="flex items-center gap-2">
+                    {log.menu && !log.aiComment && (
+                      <button
+                        onClick={() => {
+                          setAnalyzingId(log.id);
+                          analyzeMutation.mutate({ mealLogId: log.id, mealType: type, menu: log.menu! });
+                        }}
+                        disabled={analyzeMutation.isPending}
+                        className="text-xs text-indigo-500 bg-indigo-50 px-2 py-1 rounded-lg"
+                      >
+                        {analyzeMutation.isPending && analyzingId === log.id ? 'Analyzing...' : 'AI Analysis'}
+                      </button>
+                    )}
+                    <button
+                      onClick={() => deleteMutation.mutate(log.id)}
+                      className="text-xs text-gray-400"
+                    >
+                      Delete
+                    </button>
+                  </div>
                 ) : (
                   <button
                     onClick={() => setAdding(isAdding ? null : type)}
@@ -521,6 +550,13 @@ function MealTab() {
                   </button>
                 )}
               </div>
+
+              {log?.aiComment && (
+                <div className="mt-3 p-3 bg-indigo-50 border border-indigo-100 rounded-xl">
+                  <p className="text-xs font-medium text-indigo-700 mb-1">AI Meal Analysis</p>
+                  <p className="text-xs text-indigo-600 leading-relaxed">{log.aiComment}</p>
+                </div>
+              )}
 
               {isAdding && (
                 <div className="mt-3 pt-3 border-t border-gray-100 space-y-2">
@@ -541,6 +577,16 @@ function MealTab() {
                     </div>
                     <p className="text-xs text-center text-gray-400 mt-1">{APPETITE_LABEL[appetite]}</p>
                   </div>
+                  <div>
+                    <p className="text-xs text-gray-500 mb-1">Menu</p>
+                    <input
+                      type="text"
+                      placeholder="e.g. Rice, grilled fish, kimchi soup"
+                      value={menu}
+                      onChange={(e) => setMenu(e.target.value)}
+                      className="w-full border border-gray-200 rounded-xl p-2 text-sm"
+                    />
+                  </div>
                   <input
                     type="text"
                     placeholder="Note (optional)"
@@ -556,7 +602,7 @@ function MealTab() {
                       Cancel
                     </button>
                     <button
-                      onClick={() => addMutation.mutate({ mealType: type, appetite, note })}
+                      onClick={() => addMutation.mutate({ mealType: type, appetite, menu, note })}
                       disabled={addMutation.isPending}
                       className="flex-1 py-2 bg-blue-500 text-white rounded-xl text-sm"
                     >
@@ -670,10 +716,90 @@ function EmotionTab() {
   );
 }
 
+// ─── Tab: Exercise History ────────────────────────────────────────────────────
+
+interface ExerciseLogEntry {
+  id: number;
+  exerciseId: number;
+  completedAt: string;
+  exercise: {
+    name: string;
+    category: string;
+    durationMin: number;
+    difficulty: string;
+  } | null;
+}
+
+function ExerciseHistoryTab() {
+  const { data: logs = [], isLoading } = useQuery<ExerciseLogEntry[]>({
+    queryKey: ['exercise-history'],
+    queryFn: () => axios.get('/api/exercises/logs?days=30').then((r) => r.data),
+  });
+
+  if (isLoading) return <div className="text-center py-12 text-gray-400 text-sm">Loading...</div>;
+
+  if (logs.length === 0) {
+    return (
+      <div className="text-center py-12 text-gray-400">
+        <p className="text-3xl mb-2">💪</p>
+        <p className="text-sm">No exercise records yet</p>
+      </div>
+    );
+  }
+
+  // Group by date
+  const grouped: Record<string, ExerciseLogEntry[]> = {};
+  for (const log of logs) {
+    const date = format(new Date(log.completedAt), 'yyyy-MM-dd');
+    if (!grouped[date]) grouped[date] = [];
+    grouped[date].push(log);
+  }
+
+  return (
+    <div className="space-y-4">
+      {Object.entries(grouped).map(([date, dayLogs]) => (
+        <div key={date}>
+          <p className="text-xs font-medium text-gray-500 mb-2">
+            {format(new Date(date), 'MMM d (EEE)')} — {dayLogs.length} exercises
+          </p>
+          <div className="space-y-2">
+            {dayLogs.map((log) => (
+              <div key={log.id} className="bg-white rounded-2xl p-4 shadow-sm flex items-center gap-3">
+                <span className="text-lg">
+                  {log.exercise?.category === 'stretch' ? '🤸' : '💪'}
+                </span>
+                <div className="flex-1">
+                  <p className="text-sm font-medium text-gray-800">
+                    {log.exercise?.name ?? `Exercise #${log.exerciseId}`}
+                  </p>
+                  <div className="flex gap-2 text-xs text-gray-400">
+                    {log.exercise?.durationMin && <span>{log.exercise.durationMin} min</span>}
+                    {log.exercise?.difficulty && (
+                      <span className={`px-1.5 py-0.5 rounded-full ${
+                        log.exercise.difficulty === 'easy' ? 'bg-emerald-50 text-emerald-600' :
+                        log.exercise.difficulty === 'medium' ? 'bg-amber-50 text-amber-600' :
+                        'bg-rose-50 text-rose-600'
+                      }`}>
+                        {log.exercise.difficulty}
+                      </span>
+                    )}
+                  </div>
+                </div>
+                <span className="text-green-500 text-sm font-medium">✓</span>
+              </div>
+            ))}
+          </div>
+        </div>
+      ))}
+    </div>
+  );
+}
+
 // ─── Main Page ────────────────────────────────────────────────────────────────
 
 const TABS: { key: Tab; label: string; icon: string }[] = [
   { key: 'checkin', label: 'Check-in', icon: '✏️' },
+  { key: 'exercise', label: 'Exercise', icon: '💪' },
   { key: 'schedule', label: 'Schedule', icon: '📅' },
   { key: 'med', label: 'Meds', icon: '💊' },
   { key: 'meal', label: 'Meals', icon: '🍽️' },
@@ -702,6 +828,7 @@ export default function RecordsPage() {
       </div>
 
       {tab === 'checkin' && <CheckinHistoryTab />}
+      {tab === 'exercise' && <ExerciseHistoryTab />}
       {tab === 'schedule' && <ScheduleTab />}
       {tab === 'med' && <MedTab />}
       {tab === 'meal' && <MealTab />}

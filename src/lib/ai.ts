@@ -7,21 +7,24 @@ function delay(ms: number) {
   return new Promise((resolve) => setTimeout(resolve, ms));
 }
 
-export async function callZai(messages: Message[]): Promise<string> {
-  const model = process.env.ZAI_MODEL || 'glm-4.5-flash';
+export async function callAI(messages: Message[]): Promise<string> {
+  const apiKey = process.env.OPENAI_API_KEY;
+  if (!apiKey) throw new Error('OPENAI_API_KEY is not set');
+
+  const model = 'gpt-4o';
   const maxRetries = 3;
   const baseDelayMs = 500;
 
   for (let attempt = 1; attempt <= maxRetries + 1; attempt++) {
     const controller = new AbortController();
-    const timeoutId = setTimeout(() => controller.abort(), 60000); // 60초 타임아웃
+    const timeoutId = setTimeout(() => controller.abort(), 60000);
 
     try {
-      const response = await fetch('https://open.bigmodel.cn/api/paas/v4/chat/completions', {
+      const response = await fetch('https://api.openai.com/v1/chat/completions', {
         method: 'POST',
         headers: {
           'Content-Type': 'application/json',
-          Authorization: `Bearer ${process.env.ZAI_API_KEY}`,
+          Authorization: `Bearer ${apiKey}`,
         },
         body: JSON.stringify({ model, messages }),
         signal: controller.signal,
@@ -82,8 +85,9 @@ export interface AIExercise {
 }
 
 export async function recommendExercises(
-  symptoms: string[],
+  cancerType: string,
   painLevel: number,
+  symptomText: string,
   canStrength: boolean,
   pool: AIExercise[],
   condition: number = 3
@@ -97,7 +101,6 @@ export async function recommendExercises(
     targetSymptoms: ex.targetSymptoms,
   })));
 
-  // 컨디션 기반 강도 가이드라인
   const conditionGuide =
     condition <= 2
       ? 'Patient condition is VERY POOR (1-2/5). Only recommend "easy" difficulty exercises under 5 minutes. Prefer seated or lying-down stretches.'
@@ -105,14 +108,16 @@ export async function recommendExercises(
       ? 'Patient condition is FAIR (3/5). Prefer "easy" difficulty. Duration should be 5-10 minutes max.'
       : 'Patient condition is GOOD (4-5/5). Any difficulty level is acceptable. Normal duration is fine.';
 
-  const result = await callZai([
+  const result = await callAI([
     {
       role: 'system',
       content:
-        'You are an exercise recommendation assistant helping caregivers of cancer patients. ' +
-        'Based on the provided list of exercises, select 2-3 safe, gentle exercises best suited to the patient\'s current condition. ' +
+        'You are an exercise recommendation assistant for cancer patients. ' +
+        'Based on the patient\'s cancer type, pain level, symptoms, and available exercise pool, select 2-3 safe, gentle exercises. ' +
+        'Consider the specific cancer type when recommending — e.g., avoid intense abdominal exercises for 간암/위암/대장암/췌장암, ' +
+        'avoid heavy upper-body exercises for 유방암/폐암, etc. ' +
         'Strictly prohibited: making diagnoses, claiming treatment effects, mentioning medications, suggesting alternatives to medical treatment, or recommending commercial products. ' +
-        'Reflect that these are complementary activities. ' +
+        'These are complementary activities only. ' +
         'Respond ONLY with the JSON array containing the selected exercise objects from the pool.\n' +
         'Output format: [{"name":"...","description":"...","category":"...","durationMin":...,"difficulty":"...","targetSymptoms":[...]}]',
     },
@@ -121,8 +126,9 @@ export async function recommendExercises(
       content:
         `Exercise Pool (Select from these ONLY):\n${poolJson}\n\n` +
         `Patient status:\n` +
+        `- Cancer type: ${cancerType}\n` +
         `- Overall condition: ${condition}/5 (1=very poor, 5=very good)\n` +
-        `- Symptoms: ${symptoms.length > 0 ? symptoms.join(', ') : 'None'}\n` +
+        `- Today's symptoms: ${symptomText || 'None reported'}\n` +
         `- Pain level: ${painLevel}/10\n` +
         `- Strength training capable: ${canStrength ? 'Yes' : 'No (stretching only)'}\n\n` +
         `Intensity guideline: ${conditionGuide}\n\n` +
@@ -142,6 +148,7 @@ export async function generatePacketSummary(
     painLevel: number;
     sleepHours: number | null;
     symptoms: string[];
+    symptomText?: string | null;
     memo: string | null;
   }[],
   startDate: string,
@@ -154,12 +161,12 @@ export async function generatePacketSummary(
         `Condition: ${c.condition}/5, ` +
         `Pain: ${c.painLevel}/10, ` +
         `Sleep: ${c.sleepHours != null ? `${c.sleepHours}h` : 'not recorded'}, ` +
-        `Symptoms: ${c.symptoms.length > 0 ? c.symptoms.join(', ') : 'None'}` +
+        `Symptoms: ${c.symptomText || (c.symptoms.length > 0 ? c.symptoms.join(', ') : 'None')}` +
         (c.memo ? `, Note: ${c.memo}` : '')
     )
     .join('\n');
 
-  return callZai([
+  return callAI([
     {
       role: 'system',
       content:
@@ -179,6 +186,38 @@ export async function generatePacketSummary(
         '2. Frequently observed symptoms and frequency patterns\n' +
         '3. Key observations to share with the healthcare provider\n\n' +
         'Strictly prohibited: diagnostic assumptions, treatment recommendations, medication references, prognosis judgments, or commercial content.',
+    },
+  ]);
+}
+
+export async function analyzeMeal(
+  cancerType: string,
+  painLevel: number,
+  symptomText: string,
+  mealType: string,
+  menuDescription: string
+): Promise<string> {
+  return callAI([
+    {
+      role: 'system',
+      content:
+        'You are a nutrition analysis assistant for cancer patients. ' +
+        'Analyze the patient\'s meal and provide helpful feedback considering their cancer type and current condition. ' +
+        'Focus on: nutritional balance, hydration, foods that may help or hinder recovery, and portion appropriateness. ' +
+        'Strictly prohibited: making diagnoses, prescribing diets, recommending specific supplements or commercial products. ' +
+        'Respond in Korean. Keep the response concise (3-5 sentences).',
+    },
+    {
+      role: 'user',
+      content:
+        `Patient info:\n` +
+        `- Cancer type: ${cancerType}\n` +
+        `- Current pain level: ${painLevel}/10\n` +
+        `- Current symptoms: ${symptomText || 'None reported'}\n\n` +
+        `Meal info:\n` +
+        `- Meal type: ${mealType}\n` +
+        `- Menu: ${menuDescription}\n\n` +
+        'Please analyze this meal and provide feedback appropriate for this patient\'s condition.',
     },
   ]);
 }

@@ -4,9 +4,12 @@ import { authOptions } from '@/lib/auth';
 import { supabase } from '@/lib/supabase';
 import { z } from 'zod';
 
+const CANCER_TYPES = ['간암', '갑상선암', '대장암', '위암', '유방암', '자궁암', '폐암', '췌장암', '전립선암'] as const;
+
 const createSchema = z.object({
   nickname: z.string().min(1).max(20),
   ageGroup: z.string().optional(),
+  cancerType: z.enum(CANCER_TYPES),
   treatmentStage: z.string().optional(),
   canStrength: z.boolean().default(true),
 });

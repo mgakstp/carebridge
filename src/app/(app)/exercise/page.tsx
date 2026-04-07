@@ -730,6 +730,9 @@ export default function ExercisePage() {
                 );
               })}
             </div>
+            <p className="text-xs text-gray-400 mt-3 text-center italic">
+              * 피로 급증 시 강도를 하강해야 합니다
+            </p>
           </>
         ) : (
           <div className="bg-gray-50 rounded-2xl p-4 text-center text-gray-400 text-sm">

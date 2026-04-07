@@ -11,6 +11,7 @@ const createSchema = z.object({
   sleepHours: z.number().min(0).max(24).optional(),
   mealStatus: z.enum(['Good', 'Fair', 'Poor']).optional(),
   symptoms: z.array(z.string()).default([]),
+  symptomText: z.string().max(500).optional(),
   memo: z.string().max(500).optional(),
 });
 
@@ -55,6 +56,7 @@ export async function POST(req: NextRequest) {
       sleepHours: data.sleepHours ?? null,
       mealStatus: data.mealStatus ?? null,
       symptoms: data.symptoms,
+      symptomText: data.symptomText ?? null,
       memo: data.memo ?? null,
       checkinDate: new Date().toISOString().split('T')[0],
     })

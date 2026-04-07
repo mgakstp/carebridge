@@ -7,6 +7,7 @@ import axios from 'axios';
 import { useRouter } from 'next/navigation';
 import PageHeader from '@/components/layout/PageHeader';
 import { useT } from '@/hooks/useT';
+import { CANCER_TYPES } from '@/lib/constants';
 
 interface Symptom {
   id: number;
@@ -17,6 +18,7 @@ interface Patient {
   id: number;
   nickname: string;
   ageGroup: string | null;
+  cancerType: string | null;
   canStrength: boolean;
   treatmentStage: string | null;
 }
@@ -90,6 +92,7 @@ export default function SettingsPage() {
     setForm({
       nickname: patient?.nickname,
       ageGroup: patient?.ageGroup ?? '',
+      cancerType: patient?.cancerType ?? '',
       canStrength: patient?.canStrength,
     });
     setEditing(true);
@@ -157,6 +160,19 @@ export default function SettingsPage() {
                   className="w-full border border-gray-200 rounded-xl p-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500"
                 />
               </div>
+              <div>
+                <label className="block text-xs text-gray-500 mb-1">Cancer Type</label>
+                <select
+                  value={form.cancerType ?? ''}
+                  onChange={(e) => setForm((p) => ({ ...p, cancerType: e.target.value }))}
+                  className="w-full border border-gray-200 rounded-xl p-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500 bg-white"
+                >
+                  <option value="">Select cancer type</option>
+                  {CANCER_TYPES.map((type) => (
+                    <option key={type} value={type}>{type}</option>
+                  ))}
+                </select>
+              </div>
               <div className="flex items-center justify-between py-2">
                 <div>
                   <p className="text-sm text-gray-700">{t('settingsStrength')}</p>
@@ -201,6 +217,12 @@ export default function SettingsPage() {
                 <div className="flex justify-between">
                   <span className="text-gray-500">{t('settingsAgeGroup')}</span>
                   <span className="text-gray-800">{patient.ageGroup}</span>
+                </div>
+              )}
+              {patient.cancerType && (
+                <div className="flex justify-between">
+                  <span className="text-gray-500">Cancer Type</span>
+                  <span className="text-gray-800 font-medium">{patient.cancerType}</span>
                 </div>
               )}
               <div className="flex justify-between">

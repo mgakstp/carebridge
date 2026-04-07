@@ -4,12 +4,13 @@ import { recommendExercises } from '@/lib/ai';
 
 export async function getTodayRecommendations(
   patientId: number,
-  symptoms: string[],
+  cancerType: string,
+  symptomText: string,
   canStrength: boolean,
   painLevel: number,
   condition: number = 3
 ) {
-  if (hasRedFlag(symptoms, painLevel)) {
+  if (hasRedFlag([], painLevel)) {
     return { hasRedFlag: true, exercises: [] };
   }
 
@@ -20,8 +21,15 @@ export async function getTodayRecommendations(
       return { hasRedFlag: false, exercises: [] };
     }
 
-    // 2. AI에게 추천 요청 (DB 목록 + 난이도/시간 정보 포함)
-    const aiRecommendations = await recommendExercises(symptoms, painLevel, canStrength, allExercises, condition);
+    // 2. AI에게 추천 요청 (암 종류 + 통증 + 증상 텍스트 기반)
+    const aiRecommendations = await recommendExercises(
+      cancerType,
+      painLevel,
+      symptomText,
+      canStrength,
+      allExercises,
+      condition
+    );
 
     // 3. AI가 추천한 이름과 일치하는 DB 운동의 ID를 매칭
     const recommendedWithId = aiRecommendations.map((aiEx) => {

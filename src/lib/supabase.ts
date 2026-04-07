@@ -25,6 +25,7 @@ export async function getPatients(userId: string) {
     userId: string;
     nickname: string;
     ageGroup: string | null;
+    cancerType: string | null;
     treatmentStage: string | null;
     canStrength: boolean;
     createdAt: string;

@@ -1,7 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { getServerSession } from 'next-auth';
 import { authOptions } from '@/lib/auth';
-import { callZai } from '@/lib/ai';
+import { callAI } from '@/lib/ai';
 import { z } from 'zod';
 
 const schema = z.object({
@@ -23,7 +23,7 @@ export async function POST(req: NextRequest) {
 
   let result: string;
   try {
-    result = await callZai([
+    result = await callAI([
       {
         role: 'system',
         content:
@@ -36,7 +36,7 @@ export async function POST(req: NextRequest) {
       },
     ]);
   } catch (e) {
-    console.error('translate callZai error:', e);
+    console.error('translate callAI error:', e);
     // AI 실패 시 원문 그대로 반환
     return NextResponse.json({ translations: texts });
   }

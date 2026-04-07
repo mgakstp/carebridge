@@ -34,10 +34,14 @@ create table if not exists "Patient" (
   nickname text not null,
   "ageGroup" text,
   "treatmentStage" text,
+  "cancerType" text,
   "canStrength" boolean not null default true,
   "updatedAt" timestamptz not null default now(),
   unique("userId", nickname)
 );
+
+-- 기존 Patient 테이블에 cancerType 컬럼 추가
+ALTER TABLE "Patient" ADD COLUMN IF NOT EXISTS "cancerType" text;
 
 -- 기존 테이블 유니크 제약 조건 추가 (중복이 있을 수 있으므로 수동 처리가 필요할 수 있음)
 DO $$ 
@@ -60,10 +64,14 @@ create table if not exists "CheckIn" (
   "sleepHours" numeric,
   "mealStatus" text,
   symptoms text[] not null default '{}',
+  "symptomText" text,
   memo text,
   "checkinDate" date not null,
   "createdAt" timestamptz not null default now()
 );
+
+-- 기존 CheckIn 테이블에 symptomText 컬럼 추가
+ALTER TABLE "CheckIn" ADD COLUMN IF NOT EXISTS "symptomText" text;
 
 -- 운동
 create table if not exists "Exercise" (
@@ -136,9 +144,15 @@ create table if not exists "MealLog" (
   "mealDate" date not null,
   "mealType" text not null,
   appetite text not null,
+  menu text,
+  "aiComment" text,
   note text,
   "createdAt" timestamptz not null default now()
 );
+
+-- 기존 MealLog 테이블에 menu, aiComment 컬럼 추가
+ALTER TABLE "MealLog" ADD COLUMN IF NOT EXISTS menu text;
+ALTER TABLE "MealLog" ADD COLUMN IF NOT EXISTS "aiComment" text;
 
 -- 보호자 감정 기록
 create table if not exists "CaregiverMood" (
@@ -407,7 +421,33 @@ BEGIN
     ('Seated Leg Extension', 'Sit straight, lift one leg to horizontal and hold.', 'strength', ARRAY['Fatigue'], 10, 'easy', 'https://v.ftscrt.com/video/9/2/2/9222652.mp4'),
     ('Knee Lifts', 'March in place, lifting knees high. 20 repetitions total.', 'strength', ARRAY['Fatigue'], 10, 'medium', 'https://v.ftscrt.com/video/9/2/2/9222655.mp4'),
     ('Bicep Curl', 'Use a water bottle or light weight. 12 repetitions each arm.', 'strength', ARRAY['Fatigue'], 8, 'medium', 'https://v.ftscrt.com/video/9/2/2/9222658.mp4'),
-    ('Glute Bridge', 'Lie on back, knees bent. Lift hips towards ceiling.', 'strength', ARRAY['Pain'], 10, 'medium', 'https://v.ftscrt.com/video/9/2/2/9222661.mp4');
+    ('Glute Bridge', 'Lie on back, knees bent. Lift hips towards ceiling.', 'strength', ARRAY['Pain'], 10, 'medium', 'https://v.ftscrt.com/video/9/2/2/9222661.mp4'),
+    ('Cat-Cow Stretch', 'On hands and knees, alternate between arching and rounding your back. Repeat 10 times.', 'stretch', ARRAY['Pain', 'Fatigue'], 5, 'easy', NULL),
+    ('Shoulder Press', 'Sit straight, press light weights overhead. 10 repetitions.', 'strength', ARRAY['Fatigue'], 8, 'easy', NULL),
+    ('Lateral Arm Raise', 'Stand with light weights at sides, raise arms to shoulder height. 10 reps.', 'strength', ARRAY['Fatigue'], 8, 'easy', NULL),
+    ('Chest Press', 'Lie on back with light weights, press upward. 10 repetitions.', 'strength', ARRAY['Fatigue'], 10, 'easy', NULL),
+    ('Seated Back Row', 'Sit on chair, lean forward slightly, pull elbows back with light weights. 12 reps.', 'strength', ARRAY['Fatigue', 'Pain'], 10, 'easy', NULL),
+    ('Squat to Chair', 'Stand in front of a chair, slowly sit down and stand up. 10 repetitions.', 'strength', ARRAY['Fatigue'], 10, 'easy', NULL);
+
+  -- 누락된 운동 개별 삽입 (이미 존재하면 스킵)
+  INSERT INTO "Exercise" (name, description, category, "targetSymptoms", "durationMin", difficulty, "videoUrl")
+  SELECT 'Cat-Cow Stretch', 'On hands and knees, alternate between arching and rounding your back. Repeat 10 times.', 'stretch', ARRAY['Pain', 'Fatigue'], 5, 'easy', NULL
+  WHERE NOT EXISTS (SELECT 1 FROM "Exercise" WHERE name = 'Cat-Cow Stretch');
+  INSERT INTO "Exercise" (name, description, category, "targetSymptoms", "durationMin", difficulty, "videoUrl")
+  SELECT 'Shoulder Press', 'Sit straight, press light weights overhead. 10 repetitions.', 'strength', ARRAY['Fatigue'], 8, 'easy', NULL
+  WHERE NOT EXISTS (SELECT 1 FROM "Exercise" WHERE name = 'Shoulder Press');
+  INSERT INTO "Exercise" (name, description, category, "targetSymptoms", "durationMin", difficulty, "videoUrl")
+  SELECT 'Lateral Arm Raise', 'Stand with light weights at sides, raise arms to shoulder height. 10 reps.', 'strength', ARRAY['Fatigue'], 8, 'easy', NULL
+  WHERE NOT EXISTS (SELECT 1 FROM "Exercise" WHERE name = 'Lateral Arm Raise');
+  INSERT INTO "Exercise" (name, description, category, "targetSymptoms", "durationMin", difficulty, "videoUrl")
+  SELECT 'Chest Press', 'Lie on back with light weights, press upward. 10 repetitions.', 'strength', ARRAY['Fatigue'], 10, 'easy', NULL
+  WHERE NOT EXISTS (SELECT 1 FROM "Exercise" WHERE name = 'Chest Press');
+  INSERT INTO "Exercise" (name, description, category, "targetSymptoms", "durationMin", difficulty, "videoUrl")
+  SELECT 'Seated Back Row', 'Sit on chair, lean forward slightly, pull elbows back with light weights. 12 reps.', 'strength', ARRAY['Fatigue', 'Pain'], 10, 'easy', NULL
+  WHERE NOT EXISTS (SELECT 1 FROM "Exercise" WHERE name = 'Seated Back Row');
+  INSERT INTO "Exercise" (name, description, category, "targetSymptoms", "durationMin", difficulty, "videoUrl")
+  SELECT 'Squat to Chair', 'Stand in front of a chair, slowly sit down and stand up. 10 repetitions.', 'strength', ARRAY['Fatigue'], 10, 'easy', NULL
+  WHERE NOT EXISTS (SELECT 1 FROM "Exercise" WHERE name = 'Squat to Chair');
 
   END IF;
 

@@ -1,3 +1,17 @@
+export const CANCER_TYPES = [
+  '간암',
+  '갑상선암',
+  '대장암',
+  '위암',
+  '유방암',
+  '자궁암',
+  '폐암',
+  '췌장암',
+  '전립선암',
+] as const;
+
+export type CancerType = (typeof CANCER_TYPES)[number];
+
 export const SYMPTOMS = [
   'Fatigue',
   'Nausea',

@@ -15,7 +15,7 @@ interface FormData {
   painLevel: number;
   sleepHours: number;
   mealStatus: string;
-  symptoms: string[];
+  symptomText: string;
   memo: string;
 }
 
@@ -31,7 +31,7 @@ export default function CheckInPage() {
     painLevel: 0,
     sleepHours: 7,
     mealStatus: 'Good',
-    symptoms: [],
+    symptomText: '',
     memo: '',
   });
 
@@ -45,13 +45,11 @@ export default function CheckInPage() {
       }),
   });
 
-  const { data: symptoms = [] } = useQuery<{ id: number; name: string }[]>({
-    queryKey: ['symptoms'],
-    queryFn: () => axios.get('/api/symptoms').then((r) => r.data),
-  });
-
   const mutation = useMutation({
-    mutationFn: (data: FormData) => axios.post('/api/checkins', data),
+    mutationFn: (data: FormData) => axios.post('/api/checkins', {
+      ...data,
+      symptoms: [],
+    }),
     onSuccess: (res) => {
       queryClient.invalidateQueries({ queryKey: ['checkins'] });
       queryClient.invalidateQueries({ queryKey: ['checkin-today'] });
@@ -65,15 +63,6 @@ export default function CheckInPage() {
       }
     },
   });
-
-  const toggleSymptom = (symptom: string) => {
-    setForm((p) => ({
-      ...p,
-      symptoms: p.symptoms.includes(symptom)
-        ? p.symptoms.filter((s) => s !== symptom)
-        : [...p.symptoms, symptom],
-    }));
-  };
 
   if (showRedFlag) {
     return <RedFlagAlert onContinue={() => router.push('/dashboard')} />;
@@ -221,29 +210,19 @@ export default function CheckInPage() {
           </div>
         )}
 
-        {/* Step 4: 증상 */}
+        {/* Step 4: 증상 직접 입력 */}
         {step === 4 && (
           <div>
-            <h2 className="text-xl font-bold text-gray-900 mb-1">{t('checkinStep4Title')}</h2>
-            <p className="text-gray-500 text-sm mb-4">{t('checkinStep4Sub')}</p>
-            <div className="flex flex-wrap gap-2 mb-4">
-              {symptoms.map((symptom) => (
-                <button
-                  key={symptom.id}
-                  onClick={() => toggleSymptom(symptom.name)}
-                  className={`px-3 py-2 rounded-full text-sm border transition-all ${
-                    form.symptoms.includes(symptom.name)
-                      ? 'bg-blue-500 text-white border-blue-500'
-                      : 'bg-white text-gray-700 border-gray-300'
-                  }`}
-                >
-                  {symptom.name}
-                </button>
-              ))}
-            </div>
-            {form.symptoms.length > 0 && (
-              <p className="text-sm text-blue-600 font-medium">{form.symptoms.length}{t('checkinStep4Selected')}</p>
-            )}
+            <h2 className="text-xl font-bold text-gray-900 mb-1">오늘의 증상</h2>
+            <p className="text-gray-500 text-sm mb-4">현재 느끼는 증상을 자유롭게 입력해주세요</p>
+            <textarea
+              value={form.symptomText}
+              onChange={(e) => setForm((p) => ({ ...p, symptomText: e.target.value }))}
+              placeholder="예: 오른쪽 배 부위가 묵직하고 식욕이 없어요. 어제보다 피로감이 심합니다."
+              className="w-full h-40 p-4 border border-gray-300 rounded-2xl resize-none focus:outline-none focus:ring-2 focus:ring-blue-500 bg-white"
+              maxLength={500}
+            />
+            <p className="text-right text-xs text-gray-400 mt-1">{form.symptomText.length} / 500</p>
           </div>
         )}
 

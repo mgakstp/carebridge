@@ -13,7 +13,7 @@ export async function POST(req: NextRequest, { params }: { params: Promise<{ id:
   const { id } = await params;
   let exerciseId = parseInt(id);
 
-  // id=0이면 AI 추천 운동 → body 데이터로 DB에 먼저 저장
+  // If id=0, it's an AI-recommended exercise — save to DB from body data first
   if (exerciseId === 0) {
     const body = await req.json();
     const ex = body.exercise;
@@ -31,7 +31,7 @@ export async function POST(req: NextRequest, { params }: { params: Promise<{ id:
       const { data: inserted, error } = await supabase
         .from('Exercise')
         .insert({ name: ex.name, description: ex.description, category: ex.category,
-          targetSymptoms: ex.targetSymptoms, durationMin: ex.durationMin, difficulty: ex.difficulty })
+          durationMin: ex.durationMin, difficulty: ex.difficulty })
         .select('id')
         .single();
       if (error || !inserted) return NextResponse.json({ error: error?.message }, { status: 500 });

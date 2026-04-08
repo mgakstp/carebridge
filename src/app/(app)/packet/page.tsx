@@ -90,12 +90,12 @@ export default function PacketPage() {
 
       {/* Preview */}
       {preview && (
-        <div ref={printRef} className="bg-white rounded-2xl p-4 shadow-sm mb-4">
+        <div ref={printRef} className="print-area bg-white rounded-2xl p-4 shadow-sm mb-4">
           <div className="flex items-center justify-between mb-4">
             <h2 className="font-semibold text-gray-800">Packet Preview</h2>
             <button
               onClick={handlePrint}
-              className="text-sm text-blue-500 flex items-center gap-1"
+              className="print-hide text-sm text-blue-500 flex items-center gap-1"
             >
               🖨️ Print/Save
             </button>

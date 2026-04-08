@@ -8,7 +8,7 @@ async function main() {
 
   const sql = readFileSync(join(__dirname, '../schema.sql'), 'utf-8');
   await client.query(sql);
-  console.log('✓ 모든 테이블 생성 완료');
+  console.log('✓ All tables created successfully');
 
   await client.end();
 }

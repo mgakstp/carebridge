@@ -17,22 +17,18 @@ export async function GET(req: NextRequest) {
 
   const { data: checkins = [] } = await supabase
     .from('CheckIn')
-    .select('checkinDate, condition, painLevel, sleepHours, symptoms')
+    .select('checkinDate, condition, painLevel, sleepHours, symptomText')
     .eq('patientId', patient.id)
     .gte('checkinDate', since.toISOString().split('T')[0])
     .order('checkinDate', { ascending: true });
 
-  const symptomCount: Record<string, number> = {};
-  checkins.forEach((c) => {
-    (c.symptoms as string[]).forEach((s) => {
-      symptomCount[s] = (symptomCount[s] ?? 0) + 1;
-    });
-  });
-
-  const topSymptoms = Object.entries(symptomCount)
-    .sort((a, b) => b[1] - a[1])
+  // Collect unique symptom texts
+  const symptomTexts = checkins
+    .map((c) => (c.symptomText as string) ?? '')
+    .filter(Boolean);
+  const topSymptoms = [...new Set(symptomTexts)]
     .slice(0, 5)
-    .map(([symptom, count]) => ({ symptom, count }));
+    .map((text) => ({ symptom: text, count: symptomTexts.filter((t) => t === text).length }));
 
   const trends = checkins.map((c) => ({
     date: (c.checkinDate as string).slice(5), // MM-DD

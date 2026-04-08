@@ -67,7 +67,7 @@ const CONDITION_EMOJI = ['', '😞', '😔', '😐', '🙂', '😊'];
 const MEAL_STATUS_LABEL: Record<string, string> = { good: 'Good', fair: 'Fair', poor: 'Poor' };
 
 function CheckinHistoryTab() {
-  const { data, isLoading } = useQuery<{ checkins: { id: number; checkinDate: string; condition: number; painLevel: number; sleepHours: number | null; mealStatus: string | null; symptoms: string[]; memo: string | null }[]; total: number }>({
+  const { data, isLoading } = useQuery<{ checkins: { id: number; checkinDate: string; condition: number; painLevel: number; sleepHours: number | null; mealStatus: string | null; symptomText: string | null; memo: string | null }[]; total: number }>({
     queryKey: ['checkin-history'],
     queryFn: () => axios.get('/api/checkins?limit=30').then((r) => r.data),
   });
@@ -101,11 +101,12 @@ function CheckinHistoryTab() {
             {c.sleepHours != null && <span>Sleep <b className="text-gray-800">{c.sleepHours}h</b></span>}
             {c.mealStatus && <span>Meal <b className="text-gray-800">{MEAL_STATUS_LABEL[c.mealStatus] ?? c.mealStatus}</b></span>}
           </div>
-          {c.symptoms.length > 0 && (
-            <div className="flex flex-wrap gap-1 mb-2">
-              {c.symptoms.map((s) => (
-                <span key={s} className="text-xs px-2 py-0.5 bg-red-50 text-red-600 rounded-full">{s}</span>
-              ))}
+          {c.symptomText && (
+            <div className="mb-2">
+              <p className="text-xs text-gray-600 bg-red-50/50 rounded-xl px-3 py-2 border border-red-100">
+                <span className="font-semibold text-red-700 mr-1">Symptoms:</span>
+                {c.symptomText}
+              </p>
             </div>
           )}
           {c.memo && <p className="text-xs text-gray-500 bg-gray-50 rounded-xl px-3 py-2">{c.memo}</p>}
@@ -450,10 +451,14 @@ function MealTab() {
   const qc = useQueryClient();
   const today = format(new Date(), 'yyyy-MM-dd');
   const [adding, setAdding] = useState<string | null>(null);
+  const [editing, setEditing] = useState<number | null>(null);
   const [note, setNote] = useState('');
   const [menu, setMenu] = useState('');
   const [appetite, setAppetite] = useState(3);
   const [analyzingId, setAnalyzingId] = useState<number | null>(null);
+  const [collapsedComments, setCollapsedComments] = useState<Set<number>>(new Set());
+  const [dailySummary, setDailySummary] = useState<string | null>(null);
+  const [dailySummaryOpen, setDailySummaryOpen] = useState(true);
 
   const { data: logs = [] } = useQuery<MealLog[]>({
     queryKey: ['meallogs', today],
@@ -472,6 +477,18 @@ function MealTab() {
     },
   });
 
+  const editMutation = useMutation({
+    mutationFn: ({ id, ...data }: { id: number; appetite: number; menu: string; note: string }) =>
+      axios.put(`/api/records/meallogs/${id}`, data),
+    onSuccess: () => {
+      qc.invalidateQueries({ queryKey: ['meallogs', today] });
+      setEditing(null);
+      setNote('');
+      setMenu('');
+      setAppetite(3);
+    },
+  });
+
   const analyzeMutation = useMutation({
     mutationFn: (data: { mealLogId: number; mealType: string; menu: string }) =>
       axios.post('/api/records/meallogs/analyze', data).then((r) => r.data),
@@ -481,10 +498,37 @@ function MealTab() {
     },
   });
 
+  const dailyAnalyzeMutation = useMutation({
+    mutationFn: () =>
+      axios.post('/api/records/meallogs/analyze-daily', { date: today }).then((r) => r.data),
+    onSuccess: (data) => {
+      setDailySummary(data.aiComment);
+      setDailySummaryOpen(true);
+    },
+  });
+
   const deleteMutation = useMutation({
     mutationFn: (id: number) => axios.delete(`/api/records/meallogs/${id}`),
     onSuccess: () => qc.invalidateQueries({ queryKey: ['meallogs', today] }),
   });
+
+  const toggleComment = (id: number) => {
+    setCollapsedComments((prev) => {
+      const next = new Set(prev);
+      if (next.has(id)) next.delete(id);
+      else next.add(id);
+      return next;
+    });
+  };
+
+  const startEdit = (log: MealLog) => {
+    setEditing(log.id);
+    setMenu(log.menu ?? '');
+    setNote(log.note ?? '');
+    setAppetite(log.appetite);
+  };
+
+  const logsWithMenu = logs.filter((l) => l.menu);
 
   return (
     <div>
@@ -496,6 +540,8 @@ function MealTab() {
         {MEAL_TYPES.map((type) => {
           const log = logs.find((l) => l.mealType === type);
           const isAdding = adding === type;
+          const isEditing = editing === log?.id;
+          const isCommentCollapsed = log ? collapsedComments.has(log.id) : false;
 
           return (
             <div key={type} className="bg-white rounded-2xl p-4 shadow-sm">
@@ -506,34 +552,42 @@ function MealTab() {
                   </span>
                   <div>
                     <p className="text-sm font-medium text-gray-800">{MEAL_LABEL[type]}</p>
-                    {log && (
-                      <div className="flex items-center gap-1 mt-0.5">
-                        <span className="text-xs text-gray-500">{APPETITE_LABEL[log.appetite]}</span>
-                        <span className="flex">
-                          {Array.from({ length: 5 }).map((_, i) => (
-                            <span key={`appetite-star-${i}`} className={`text-xs ${i < log.appetite ? 'text-yellow-400' : 'text-gray-200'}`}>★</span>
-                          ))}
-                        </span>
-                      </div>
+                    {log && !isEditing && (
+                      <>
+                        <div className="flex items-center gap-1 mt-0.5">
+                          <span className="text-xs text-gray-500">{APPETITE_LABEL[log.appetite]}</span>
+                          <span className="flex">
+                            {Array.from({ length: 5 }).map((_, i) => (
+                              <span key={`appetite-star-${i}`} className={`text-xs ${i < log.appetite ? 'text-yellow-400' : 'text-gray-200'}`}>★</span>
+                            ))}
+                          </span>
+                        </div>
+                        {log.menu && <p className="text-xs text-gray-600 mt-0.5">{log.menu}</p>}
+                        {log.note && <p className="text-xs text-gray-400">{log.note}</p>}
+                      </>
                     )}
-                    {log?.menu && <p className="text-xs text-gray-600 mt-0.5">{log.menu}</p>}
-                    {log?.note && <p className="text-xs text-gray-400">{log.note}</p>}
                   </div>
                 </div>
-                {log ? (
+                {log && !isEditing ? (
                   <div className="flex items-center gap-2">
-                    {log.menu && !log.aiComment && (
+                    {log.menu && (
                       <button
                         onClick={() => {
                           setAnalyzingId(log.id);
                           analyzeMutation.mutate({ mealLogId: log.id, mealType: type, menu: log.menu! });
                         }}
-                        disabled={analyzeMutation.isPending}
+                        disabled={analyzeMutation.isPending && analyzingId === log.id}
                         className="text-xs text-indigo-500 bg-indigo-50 px-2 py-1 rounded-lg"
                       >
-                        {analyzeMutation.isPending && analyzingId === log.id ? 'Analyzing...' : 'AI Analysis'}
+                        {analyzeMutation.isPending && analyzingId === log.id ? 'Analyzing...' : log.aiComment ? 'Re-analyze' : 'AI Analysis'}
                       </button>
                     )}
+                    <button
+                      onClick={() => startEdit(log)}
+                      className="text-xs text-blue-500"
+                    >
+                      Edit
+                    </button>
                     <button
                       onClick={() => deleteMutation.mutate(log.id)}
                       className="text-xs text-gray-400"
@@ -541,23 +595,89 @@ function MealTab() {
                       Delete
                     </button>
                   </div>
-                ) : (
+                ) : !log ? (
                   <button
                     onClick={() => setAdding(isAdding ? null : type)}
                     className="text-xs text-blue-500 bg-blue-50 px-2 py-1 rounded-lg"
                   >
                     Log
                   </button>
-                )}
+                ) : null}
               </div>
 
-              {log?.aiComment && (
-                <div className="mt-3 p-3 bg-indigo-50 border border-indigo-100 rounded-xl">
-                  <p className="text-xs font-medium text-indigo-700 mb-1">AI Meal Analysis</p>
-                  <p className="text-xs text-indigo-600 leading-relaxed">{log.aiComment}</p>
+              {log?.aiComment && !isEditing && (
+                <div className="mt-3">
+                  <button
+                    onClick={() => toggleComment(log.id)}
+                    className="flex items-center gap-1 text-xs text-indigo-500 mb-1"
+                  >
+                    <span style={{ transform: isCommentCollapsed ? 'rotate(-90deg)' : 'rotate(0deg)', transition: 'transform 0.2s' }}>▼</span>
+                    AI Meal Analysis
+                  </button>
+                  {!isCommentCollapsed && (
+                    <div className="p-3 bg-indigo-50 border border-indigo-100 rounded-xl">
+                      <p className="text-xs text-indigo-600 leading-relaxed">{log.aiComment}</p>
+                    </div>
+                  )}
                 </div>
               )}
 
+              {/* Edit form */}
+              {isEditing && log && (
+                <div className="mt-3 pt-3 border-t border-gray-100 space-y-2">
+                  <div>
+                    <p className="text-xs text-gray-500 mb-1">Appetite</p>
+                    <div className="flex gap-2">
+                      {[1, 2, 3, 4, 5].map((v) => (
+                        <button
+                          key={`edit-appetite-${v}`}
+                          onClick={() => setAppetite(v)}
+                          className={`flex-1 py-2 rounded-xl text-xs transition-colors ${
+                            appetite === v ? 'bg-blue-500 text-white' : 'bg-gray-100 text-gray-600'
+                          }`}
+                        >
+                          {v}
+                        </button>
+                      ))}
+                    </div>
+                    <p className="text-xs text-center text-gray-400 mt-1">{APPETITE_LABEL[appetite]}</p>
+                  </div>
+                  <div>
+                    <p className="text-xs text-gray-500 mb-1">Menu</p>
+                    <input
+                      type="text"
+                      placeholder="e.g. Rice, grilled fish, soup"
+                      value={menu}
+                      onChange={(e) => setMenu(e.target.value)}
+                      className="w-full border border-gray-200 rounded-xl p-2 text-sm"
+                    />
+                  </div>
+                  <input
+                    type="text"
+                    placeholder="Note (optional)"
+                    value={note}
+                    onChange={(e) => setNote(e.target.value)}
+                    className="w-full border border-gray-200 rounded-xl p-2 text-sm"
+                  />
+                  <div className="flex gap-2">
+                    <button
+                      onClick={() => setEditing(null)}
+                      className="flex-1 py-2 border border-gray-200 rounded-xl text-sm text-gray-500"
+                    >
+                      Cancel
+                    </button>
+                    <button
+                      onClick={() => editMutation.mutate({ id: log.id, appetite, menu, note })}
+                      disabled={editMutation.isPending}
+                      className="flex-1 py-2 bg-blue-500 text-white rounded-xl text-sm"
+                    >
+                      {editMutation.isPending ? 'Saving...' : 'Save'}
+                    </button>
+                  </div>
+                </div>
+              )}
+
+              {/* Add form */}
               {isAdding && (
                 <div className="mt-3 pt-3 border-t border-gray-100 space-y-2">
                   <div>
@@ -581,7 +701,7 @@ function MealTab() {
                     <p className="text-xs text-gray-500 mb-1">Menu</p>
                     <input
                       type="text"
-                      placeholder="e.g. Rice, grilled fish, kimchi soup"
+                      placeholder="e.g. Rice, grilled fish, soup"
                       value={menu}
                       onChange={(e) => setMenu(e.target.value)}
                       className="w-full border border-gray-200 rounded-xl p-2 text-sm"
@@ -615,6 +735,35 @@ function MealTab() {
           );
         })}
       </div>
+
+      {/* Daily Summary Analysis */}
+      {logsWithMenu.length >= 2 && (
+        <div className="mt-4">
+          <button
+            onClick={() => dailyAnalyzeMutation.mutate()}
+            disabled={dailyAnalyzeMutation.isPending}
+            className="w-full py-3 bg-gradient-to-r from-indigo-500 to-purple-500 text-white rounded-2xl text-sm font-semibold shadow-md hover:shadow-lg transition-all active:scale-[0.98]"
+          >
+            {dailyAnalyzeMutation.isPending ? 'Analyzing...' : dailySummary ? '🔄 Re-analyze Daily Summary' : '✨ Analyze Today\'s Meals Overall'}
+          </button>
+          {dailySummary && (
+            <div className="mt-3">
+              <button
+                onClick={() => setDailySummaryOpen(!dailySummaryOpen)}
+                className="flex items-center gap-1 text-xs text-purple-600 mb-1"
+              >
+                <span style={{ transform: dailySummaryOpen ? 'rotate(0deg)' : 'rotate(-90deg)', transition: 'transform 0.2s' }}>▼</span>
+                Daily Nutrition Summary
+              </button>
+              {dailySummaryOpen && (
+                <div className="p-4 bg-purple-50 border border-purple-100 rounded-2xl">
+                  <p className="text-xs text-purple-700 leading-relaxed">{dailySummary}</p>
+                </div>
+              )}
+            </div>
+          )}
+        </div>
+      )}
     </div>
   );
 }

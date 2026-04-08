@@ -29,7 +29,7 @@ export async function POST(req: NextRequest) {
   const body = await req.json();
   const today = new Date().toISOString().split('T')[0];
 
-  // 오늘 기록이 있으면 업데이트
+  // Update if today's record exists
   const { data: existing } = await supabase
     .from('CaregiverMood')
     .select('id')

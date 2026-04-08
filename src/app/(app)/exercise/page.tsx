@@ -4,7 +4,6 @@ import { useState, useRef } from 'react';
 import { useSession } from 'next-auth/react';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import axios from 'axios';
-import { SYMPTOMS } from '@/lib/constants';
 import { useT } from '@/hooks/useT';
 import { useAutoTranslate } from '@/hooks/useAutoTranslate';
 import PageHeader from '@/components/layout/PageHeader';
@@ -14,10 +13,10 @@ interface Exercise {
   name: string;
   description: string;
   category: string;
-  targetSymptoms: string[];
   durationMin: number;
   difficulty: string;
   videoUrl?: string;
+  reason?: string;
 }
 
 type Category = 'all' | 'strength' | 'stretch';
@@ -113,16 +112,12 @@ function ExerciseCard({
               <p className="absolute bottom-2 left-2 text-[10px] text-white/80">{t('exerciseWatchVideo')}</p>
             </div>
           )}
-          <p className="text-sm text-gray-600 mb-3 leading-relaxed">{displayDesc}</p>
-          {exercise.targetSymptoms.length > 0 && (
-            <div className="flex flex-wrap gap-1 mb-4">
-              {exercise.targetSymptoms.map((s) => (
-                <span key={s} className="text-[10px] px-2 py-0.5 bg-white text-gray-500 border border-gray-100 rounded-full">
-                  #{tr(s)}
-                </span>
-              ))}
+          {exercise.reason && (
+            <div className="bg-blue-50 border border-blue-100 rounded-xl px-3 py-2 mb-3">
+              <p className="text-xs text-blue-700">💡 {tr(exercise.reason)}</p>
             </div>
           )}
+          <p className="text-sm text-gray-600 mb-3 leading-relaxed">{displayDesc}</p>
           <button
             onClick={onToggle}
             disabled={isPending}
@@ -167,7 +162,6 @@ interface NewExerciseForm {
   name: string;
   description: string;
   category: 'strength' | 'stretch';
-  targetSymptoms: string[];
   durationMin: number;
   difficulty: 'easy' | 'medium' | 'hard';
   videoUrl?: string;
@@ -183,7 +177,6 @@ function ExerciseModal({ onClose, editTarget, tr }: { onClose: () => void; editT
     name: editTarget?.name ?? '',
     description: editTarget?.description ?? '',
     category: (editTarget?.category as 'strength' | 'stretch') ?? 'stretch',
-    targetSymptoms: editTarget?.targetSymptoms ?? [],
     durationMin: editTarget?.durationMin ?? 5,
     difficulty: (editTarget?.difficulty as 'easy' | 'medium' | 'hard') ?? 'easy',
     videoUrl: editTarget?.videoUrl ?? '',
@@ -193,7 +186,7 @@ function ExerciseModal({ onClose, editTarget, tr }: { onClose: () => void; editT
     mutationFn: async (data: NewExerciseForm) => {
       let finalVideoUrl = data.videoUrl;
 
-      // 영상 업로드 처리
+      // Handle video upload
       if (videoFile) {
         setUploading(true);
         try {
@@ -228,14 +221,6 @@ function ExerciseModal({ onClose, editTarget, tr }: { onClose: () => void; editT
     },
   });
 
-  const toggleSymptom = (s: string) =>
-    setForm((p) => ({
-      ...p,
-      targetSymptoms: p.targetSymptoms.includes(s)
-        ? p.targetSymptoms.filter((x) => x !== s)
-        : [...p.targetSymptoms, s],
-    }));
-
   return (
     <div className="fixed inset-0 bg-black/50 z-50 flex items-center justify-center backdrop-blur-sm p-4">
       <div className="bg-white rounded-3xl w-full max-w-lg max-h-[90vh] overflow-y-auto animate-in zoom-in-95 duration-200">
@@ -245,7 +230,7 @@ function ExerciseModal({ onClose, editTarget, tr }: { onClose: () => void; editT
         </div>
 
         <div className="p-5 space-y-6">
-          {/* 이름 */}
+          {/* Name */}
           <div>
             <label className="block text-sm font-semibold text-gray-700 mb-2">{t('exerciseNameLabel')} *</label>
             <input
@@ -258,7 +243,7 @@ function ExerciseModal({ onClose, editTarget, tr }: { onClose: () => void; editT
             />
           </div>
 
-          {/* 운동 종류 & 시간 */}
+          {/* Category & Duration */}
           <div className="grid grid-cols-2 gap-4">
             <div>
               <label className="block text-sm font-semibold text-gray-700 mb-2">{t('exerciseCategoryLabel')}</label>
@@ -293,7 +278,7 @@ function ExerciseModal({ onClose, editTarget, tr }: { onClose: () => void; editT
             </div>
           </div>
 
-          {/* 난이도 */}
+          {/* Difficulty */}
           <div>
             <label className="block text-sm font-semibold text-gray-700 mb-2">{t('exerciseDifficultyLabel')}</label>
             <div className="flex bg-gray-100 p-1 rounded-xl">
@@ -316,28 +301,7 @@ function ExerciseModal({ onClose, editTarget, tr }: { onClose: () => void; editT
             </div>
           </div>
 
-          {/* 관련 증상 (칩 다중 선택) */}
-          <div>
-            <label className="block text-sm font-semibold text-gray-700 mb-2">{t('exerciseSymptomsLabel')}</label>
-            <div className="flex flex-wrap gap-2">
-              {SYMPTOMS.map((s) => (
-                <button
-                  key={s}
-                  type="button"
-                  onClick={() => toggleSymptom(s)}
-                  className={`px-3 py-1.5 rounded-full text-xs font-medium border transition-all ${
-                    form.targetSymptoms.includes(s)
-                      ? 'bg-blue-50 border-blue-200 text-blue-600'
-                      : 'bg-white border-gray-100 text-gray-400 hover:border-gray-200'
-                  }`}
-                >
-                  {tr(s)}
-                </button>
-              ))}
-            </div>
-          </div>
-
-          {/* 시범영상 첨부 */}
+          {/* Demo video attachment */}
           <div>
             <label className="block text-sm font-semibold text-gray-700 mb-2 text-indigo-600 font-bold">🎥 {t('exerciseVideoLabel')}</label>
             <div className="relative">
@@ -370,7 +334,7 @@ function ExerciseModal({ onClose, editTarget, tr }: { onClose: () => void; editT
             </div>
           </div>
 
-          {/* 설명 */}
+          {/* Description */}
           <div>
             <label className="block text-sm font-semibold text-gray-700 mb-2">{t('exerciseDescLabel')} *</label>
             <textarea
@@ -457,7 +421,7 @@ function ExerciseVideoModal({ url, onClose }: { url: string; onClose: () => void
       </button>
 
       <div className="w-full max-w-4xl bg-black rounded-3xl overflow-hidden shadow-2xl ring-1 ring-white/10">
-        {/* 영상 */}
+        {/* Video */}
         <div className="relative aspect-video cursor-pointer" onClick={togglePlay}>
           <video
             ref={videoRef}
@@ -493,7 +457,7 @@ function ExerciseVideoModal({ url, onClose }: { url: string; onClose: () => void
           </div>
         </div>
 
-        {/* 컨트롤 바 */}
+        {/* Control bar */}
         <div className="px-4 pb-4 pt-2 bg-black">
           {/* Progress */}
           <input
@@ -564,6 +528,7 @@ export default function ExercisePage() {
   const queryClient = useQueryClient();
   const [category, setCategory] = useState<Category>('all');
   const [showAddModal, setShowAddModal] = useState(false);
+  const [editingExercise, setEditingExercise] = useState<Exercise | null>(null);
   const [playingVideoUrl, setPlayingVideoUrl] = useState<string | null>(null);
   const t = useT();
 
@@ -571,8 +536,8 @@ export default function ExercisePage() {
     queryKey: ['exercises', 'today'],
     queryFn: ({ signal }) => axios.get('/api/exercises/today', { signal }).then((r) => r.data),
     retry: 0,
-    enabled: false,  // 버튼 클릭 시에만 수동 실행
-    staleTime: Infinity, // 한 번 받으면 자동 갱신 안 함
+    enabled: false,  // Only run manually on button click
+    staleTime: Infinity, // No auto-refresh once fetched
   });
 
   const { data: exercises } = useQuery<Exercise[]>({
@@ -601,16 +566,16 @@ export default function ExercisePage() {
   const favoriteNames = new Set(favorites?.map((f) => f.name) ?? []);
   const favoriteNameToId = new Map(favorites?.map((f) => [f.name, f.id]) ?? []);
 
-  // 모든 운동 텍스트를 한 번에 번역 (카드별로 개별 요청하면 동시 호출로 실패)
+  // Translate all exercise texts at once (individual per-card requests cause concurrent call failures)
   const allExerciseTexts = [
-    t('exerciseStretch'),   // '스트레칭'
-    t('exerciseStrength'),  // '근력운동'
-    t('exerciseDuration'),  // '분'
+    t('exerciseStretch'),
+    t('exerciseStrength'),
+    t('exerciseDuration'),
     ...[
       ...(todayRec?.exercises ?? []),
       ...(exercises ?? []),
       ...(favorites ?? []),
-    ].flatMap((ex: Exercise) => [ex.name, ex.description, ...ex.targetSymptoms]),
+    ].flatMap((ex: Exercise) => [ex.name, ex.description]),
   ];
   const tr = useAutoTranslate(allExerciseTexts);
 
@@ -631,7 +596,7 @@ export default function ExercisePage() {
     },
     onError: (err, _, context) => {
       queryClient.setQueryData(['exercises', 'favorites'], context?.prev);
-      console.error('즐겨찾기 오류:', err);
+      console.error('Favorite toggle error:', err);
     },
     onSettled: () => queryClient.invalidateQueries({ queryKey: ['exercises', 'favorites'] }),
   });
@@ -669,7 +634,11 @@ export default function ExercisePage() {
         <ExerciseModal onClose={() => setShowAddModal(false)} tr={tr} />
       )}
 
-      {/* 오늘의 추천 */}
+      {editingExercise && (
+        <ExerciseModal onClose={() => setEditingExercise(null)} editTarget={editingExercise} tr={tr} />
+      )}
+
+      {/* Today's recommendations */}
       <div className="mb-5">
         <div className="flex items-center justify-between mb-2">
           <h2 className="font-semibold text-gray-700">{t('exerciseTodayTitle')}</h2>
@@ -731,7 +700,7 @@ export default function ExercisePage() {
               })}
             </div>
             <p className="text-xs text-gray-400 mt-3 text-center italic">
-              * 피로 급증 시 강도를 하강해야 합니다
+              * Reduce intensity if fatigue increases suddenly
             </p>
           </>
         ) : (
@@ -741,7 +710,7 @@ export default function ExercisePage() {
         )}
       </div>
 
-      {/* 즐겨찾기 */}
+      {/* Favorites */}
       {favorites && favorites.length > 0 && (
         <div className="mb-5">
           <h2 className="font-semibold text-gray-700 mb-2">{t('exerciseFavorites')}</h2>
@@ -763,7 +732,7 @@ export default function ExercisePage() {
         </div>
       )}
 
-      {/* 전체 운동 목록 */}
+      {/* All exercises */}
       <div id="all-exercises">
         <h2 className="font-semibold text-gray-700 mb-3">{t('exerciseAllTitle')}</h2>
         <div className="flex gap-2 mb-4">
@@ -796,6 +765,8 @@ export default function ExercisePage() {
               isPending={completeMutation.isPending}
               isFavorite={favoriteIds.has(ex.id)}
               onToggleFavorite={() => toggleFavoriteMutation.mutate({ id: ex.id, isFav: favoriteIds.has(ex.id) })}
+              onEdit={() => setEditingExercise(ex)}
+              onDelete={() => deleteMutation.mutate(ex.id)}
               tr={tr}
               onPlayVideo={setPlayingVideoUrl}
             />

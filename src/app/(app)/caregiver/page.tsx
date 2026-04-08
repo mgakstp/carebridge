@@ -163,7 +163,7 @@ export default function CaregiverPage() {
         </div>
       )}
 
-      {/* 보호자 체크리스트 */}
+      {/* Caregiver checklist */}
       <div className="bg-white rounded-2xl p-4 shadow-sm mb-5">
         <p className="text-sm font-semibold text-gray-800 mb-3">{t('caregiverChecklistTitle')}</p>
         <div className="space-y-2">
@@ -193,7 +193,7 @@ export default function CaregiverPage() {
         )}
       </div>
 
-      {/* 과거 기록 */}
+      {/* Past records */}
       {moods.length > 0 && (
         <div className="bg-white rounded-2xl p-4 shadow-sm mb-5">
           <p className="text-sm font-semibold text-gray-800 mb-3">{t('caregiverRecentTitle')}</p>
@@ -219,7 +219,7 @@ export default function CaregiverPage() {
         </div>
       )}
 
-      {/* 도움말 */}
+      {/* Help tips */}
       <div className="space-y-2">
         <p className="text-xs text-gray-400 mb-1">{t('caregiverTipsTitle')}</p>
         {RESOURCE_TIPS.map((tip) => (

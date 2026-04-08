@@ -13,7 +13,6 @@ export default function OnboardingPage() {
     nickname: '',
     ageGroup: '',
     cancerType: '' as string,
-    canStrength: true,
   });
 
   const { data: patients, isLoading } = useQuery({
@@ -23,7 +22,9 @@ export default function OnboardingPage() {
 
   const mutation = useMutation({
     mutationFn: (data: typeof form) => axios.post('/api/patients', data),
-    onSuccess: () => router.push('/dashboard'),
+    onSuccess: () => {
+      window.location.href = '/dashboard';
+    },
   });
 
   const handleSubmit = (e: React.FormEvent) => {
@@ -121,31 +122,6 @@ export default function OnboardingPage() {
                 <option key={type} value={type}>{type}</option>
               ))}
             </select>
-          </div>
-
-          {/* Strength training toggle */}
-          <div className="bg-white rounded-xl p-4 border border-gray-200 shadow-sm">
-            <div className="flex items-center justify-between">
-              <div>
-                <p className="font-medium text-gray-800 text-sm">Strength Training Capable</p>
-                <p className="text-[10px] text-gray-400 mt-0.5">
-                  If disabled, only stretching will be recommended
-                </p>
-              </div>
-              <button
-                type="button"
-                onClick={() => setForm((p) => ({ ...p, canStrength: !p.canStrength }))}
-                className={`relative inline-flex h-6 w-11 items-center rounded-full transition-colors ${
-                  form.canStrength ? 'bg-blue-500' : 'bg-gray-300'
-                }`}
-              >
-                <span
-                  className={`inline-block h-4 w-4 transform rounded-full bg-white transition-transform ${
-                    form.canStrength ? 'translate-x-6' : 'translate-x-1'
-                  }`}
-                />
-              </button>
-            </div>
           </div>
 
           <button

@@ -9,17 +9,11 @@ import PageHeader from '@/components/layout/PageHeader';
 import { useT } from '@/hooks/useT';
 import { CANCER_TYPES } from '@/lib/constants';
 
-interface Symptom {
-  id: number;
-  name: string;
-}
-
 interface Patient {
   id: number;
   nickname: string;
   ageGroup: string | null;
   cancerType: string | null;
-  canStrength: boolean;
   treatmentStage: string | null;
 }
 
@@ -36,41 +30,10 @@ export default function SettingsPage() {
     queryFn: () => axios.get('/api/patients').then((r) => r.data),
   });
 
-  // 임시로 첫 번째 환자를 '현재 환자'로 선택 (추후 스위처 연동 가능)
+  // Select the first patient as 'current patient' (switcher can be added later)
   const patient = patients[0];
 
   const [form, setForm] = useState<Partial<Patient>>({});
-
-  const { data: symptoms = [] } = useQuery<Symptom[]>({
-    queryKey: ['symptoms'],
-    queryFn: () => axios.get('/api/symptoms').then((r) => r.data),
-    enabled: !!patient,
-  });
-
-  const [newSymptom, setNewSymptom] = useState('');
-  const [editingSymptom, setEditingSymptom] = useState<{ id: number; name: string } | null>(null);
-
-  const addSymptomMutation = useMutation({
-    mutationFn: (name: string) => axios.post('/api/symptoms', { name }),
-    onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ['symptoms'] });
-      setNewSymptom('');
-    },
-  });
-
-  const updateSymptomMutation = useMutation({
-    mutationFn: ({ id, name }: { id: number; name: string }) =>
-      axios.put(`/api/symptoms/${id}`, { name }),
-    onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ['symptoms'] });
-      setEditingSymptom(null);
-    },
-  });
-
-  const deleteSymptomMutation = useMutation({
-    mutationFn: (id: number) => axios.delete(`/api/symptoms/${id}`),
-    onSuccess: () => queryClient.invalidateQueries({ queryKey: ['symptoms'] }),
-  });
 
   const updateMutation = useMutation({
     mutationFn: (data: Partial<Patient>) => axios.put('/api/patients', { ...data, id: patient?.id }),
@@ -93,7 +56,6 @@ export default function SettingsPage() {
       nickname: patient?.nickname,
       ageGroup: patient?.ageGroup ?? '',
       cancerType: patient?.cancerType ?? '',
-      canStrength: patient?.canStrength,
     });
     setEditing(true);
   };
@@ -102,7 +64,7 @@ export default function SettingsPage() {
     <div className="p-4">
       <PageHeader title={t('settingsTitle')} />
 
-      {/* 사용자 정보 */}
+      {/* User info */}
       <div className="bg-white rounded-2xl p-4 shadow-sm mb-4">
         <div className="flex items-center gap-3 mb-3">
           {session?.user?.image && (
@@ -120,7 +82,7 @@ export default function SettingsPage() {
         </div>
       </div>
 
-      {/* 환자 프로필 */}
+      {/* Patient profile */}
       {patient && (
         <div className="bg-white rounded-2xl p-4 shadow-sm mb-4">
           <div className="flex items-center justify-between mb-3">
@@ -173,24 +135,6 @@ export default function SettingsPage() {
                   ))}
                 </select>
               </div>
-              <div className="flex items-center justify-between py-2">
-                <div>
-                  <p className="text-sm text-gray-700">{t('settingsStrength')}</p>
-                  <p className="text-xs text-gray-400">{t('onboardingStrengthDesc')}</p>
-                </div>
-                <button
-                  onClick={() => setForm((p) => ({ ...p, canStrength: !p.canStrength }))}
-                  className={`relative inline-flex h-6 w-11 items-center rounded-full transition-colors ${
-                    form.canStrength ? 'bg-blue-500' : 'bg-gray-300'
-                  }`}
-                >
-                  <span
-                    className={`inline-block h-4 w-4 transform rounded-full bg-white transition-transform ${
-                      form.canStrength ? 'translate-x-6' : 'translate-x-1'
-                    }`}
-                  />
-                </button>
-              </div>
               <div className="flex gap-2">
                 <button
                   onClick={() => setEditing(false)}
@@ -225,18 +169,12 @@ export default function SettingsPage() {
                   <span className="text-gray-800 font-medium">{patient.cancerType}</span>
                 </div>
               )}
-              <div className="flex justify-between">
-                <span className="text-gray-500">{t('settingsStrength')}</span>
-                <span className={patient.canStrength ? 'text-green-600' : 'text-gray-400'}>
-                  {patient.canStrength ? t('settingsStrengthOn') : t('settingsStrengthOff')}
-                </span>
-              </div>
             </div>
           )}
         </div>
       )}
 
-      {/* 환자 추가 등록 버튼 */}
+      {/* Add patient button */}
       <button
         onClick={() => router.push('/onboarding')}
         className="w-full bg-white border border-dashed border-gray-300 rounded-2xl p-4 text-sm text-gray-500 hover:bg-gray-50 mb-4 flex items-center justify-center gap-2"
@@ -245,95 +183,8 @@ export default function SettingsPage() {
         <span>{t('onboardingTitle') || 'Add New Patient'}</span>
       </button>
 
-      {/* 증상 목록 관리 */}
-      {patient && (
-        <div className="bg-white rounded-2xl p-4 shadow-sm mb-4">
-          <h2 className="font-semibold text-gray-800 mb-3">Symptom List</h2>
-
-          {/* Add */}
-          <div className="flex gap-2 mb-3">
-            <input
-              type="text"
-              placeholder="Enter new symptom"
-              value={newSymptom}
-              onChange={(e) => setNewSymptom(e.target.value)}
-              onKeyDown={(e) => {
-                if (e.key === 'Enter' && newSymptom.trim()) {
-                  addSymptomMutation.mutate(newSymptom.trim());
-                }
-              }}
-              className="flex-1 border border-gray-200 rounded-xl px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500"
-            />
-            <button
-              onClick={() => { if (newSymptom.trim()) addSymptomMutation.mutate(newSymptom.trim()); }}
-              disabled={!newSymptom.trim() || addSymptomMutation.isPending}
-              className="px-4 py-2 bg-blue-500 text-white rounded-xl text-sm disabled:opacity-50"
-            >
-              Add
-            </button>
-          </div>
-
-          {/* 목록 */}
-          <div className="space-y-1.5">
-            {symptoms.map((s) => (
-              <div key={s.id} className="flex items-center gap-2">
-                {editingSymptom?.id === s.id ? (
-                  <>
-                    <input
-                      type="text"
-                      value={editingSymptom.name}
-                      onChange={(e) => setEditingSymptom({ ...editingSymptom, name: e.target.value })}
-                      onKeyDown={(e) => {
-                        if (e.key === 'Enter' && editingSymptom.name.trim()) {
-                          updateSymptomMutation.mutate({ id: s.id, name: editingSymptom.name.trim() });
-                        }
-                        if (e.key === 'Escape') setEditingSymptom(null);
-                      }}
-                      className="flex-1 border border-blue-400 rounded-lg px-2 py-1 text-sm focus:outline-none"
-                      autoFocus
-                    />
-                    <button
-                      onClick={() => { if (editingSymptom.name.trim()) updateSymptomMutation.mutate({ id: s.id, name: editingSymptom.name.trim() }); }}
-                      className="text-xs text-blue-500 px-2"
-                    >
-                      Save
-                    </button>
-                    <button onClick={() => setEditingSymptom(null)} className="text-xs text-gray-400 px-2">
-                      Cancel
-                    </button>
-                  </>
-                ) : (
-                  <>
-                    <span className="flex-1 text-sm text-gray-700 px-1">{s.name}</span>
-                    <button
-                      onClick={() => setEditingSymptom({ id: s.id, name: s.name })}
-                      className="text-xs text-gray-400 hover:text-blue-500 px-2"
-                    >
-                      Edit
-                    </button>
-                    <button
-                      onClick={() => deleteSymptomMutation.mutate(s.id)}
-                      className="text-xs text-gray-400 hover:text-red-500 px-2"
-                    >
-                      Delete
-                    </button>
-                  </>
-                )}
-              </div>
-            ))}
-          </div>
-        </div>
-      )}
-
       {/* Actions */}
       <div className="bg-white rounded-2xl shadow-sm mb-4 divide-y divide-gray-50">
-        <button
-          onClick={() => { window.location.href = '/api/users/export'; }}
-          className="w-full flex items-center justify-between p-4 text-gray-700 hover:bg-gray-50 rounded-t-2xl"
-        >
-          <span className="text-sm">Export My Data (JSON)</span>
-          <span className="text-gray-300">↓</span>
-        </button>
         <button
           onClick={() => signOut({ callbackUrl: '/login' })}
           className="w-full flex items-center justify-between p-4 text-gray-700 hover:bg-gray-50"
@@ -350,12 +201,12 @@ export default function SettingsPage() {
         </button>
       </div>
 
-      {/* 면책 문구 */}
+      {/* Disclaimer */}
       <div className="bg-amber-50 rounded-2xl p-4 text-xs text-amber-700 leading-relaxed">
         {t('settingsDisclaimerFull')}
       </div>
 
-      {/* 계정 삭제 확인 모달 */}
+      {/* Delete account confirmation modal */}
       {showDeleteConfirm && (
         <div className="fixed inset-0 bg-black/50 z-50 flex items-center justify-center p-4">
           <div className="bg-white rounded-2xl p-6 w-full max-w-sm">

@@ -4,14 +4,13 @@ import { authOptions } from '@/lib/auth';
 import { supabase } from '@/lib/supabase';
 import { z } from 'zod';
 
-const CANCER_TYPES = ['간암', '갑상선암', '대장암', '위암', '유방암', '자궁암', '폐암', '췌장암', '전립선암'] as const;
+const CANCER_TYPES = ['Liver Cancer', 'Thyroid Cancer', 'Colorectal Cancer', 'Stomach Cancer', 'Breast Cancer', 'Uterine Cancer', 'Lung Cancer', 'Pancreatic Cancer', 'Prostate Cancer'] as const;
 
 const createSchema = z.object({
   nickname: z.string().min(1).max(20),
   ageGroup: z.string().optional(),
   cancerType: z.enum(CANCER_TYPES),
   treatmentStage: z.string().optional(),
-  canStrength: z.boolean().default(true),
 });
 
 const updateSchema = createSchema.partial();
@@ -52,9 +51,9 @@ export async function POST(req: NextRequest) {
   } catch (error) {
     console.error('POST /api/patients error:', error);
     if (error instanceof z.ZodError) {
-      return NextResponse.json({ error: '입력 데이터가 올바르지 않습니다', details: error.errors }, { status: 400 });
+      return NextResponse.json({ error: 'Invalid input data', details: error.errors }, { status: 400 });
     }
-    return NextResponse.json({ error: '서버 오류가 발생했습니다' }, { status: 500 });
+    return NextResponse.json({ error: 'Internal server error' }, { status: 500 });
   }
 }
 
@@ -64,7 +63,7 @@ export async function PUT(req: NextRequest) {
 
   const body = await req.json();
   const { id, ...updateData } = body;
-  if (!id) return NextResponse.json({ error: '환자 ID가 필요합니다' }, { status: 400 });
+  if (!id) return NextResponse.json({ error: 'Patient ID is required' }, { status: 400 });
 
   const data = updateSchema.parse(updateData);
 

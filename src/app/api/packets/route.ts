@@ -47,7 +47,7 @@ export async function POST(req: NextRequest) {
   const checkins = (checkinsResponse.data || []) as {
     condition: number;
     painLevel: number;
-    symptoms: string[];
+    symptomText: string | null;
     [key: string]: any;
   }[];
 
@@ -61,16 +61,12 @@ export async function POST(req: NextRequest) {
   const avgPain =
     Math.round((checkins.reduce((s: number, c) => s + c.painLevel, 0) / totalCount) * 10) / 10;
 
-  const symptomCount: Record<string, number> = {};
-  checkins.forEach((c) => {
-    (c.symptoms as string[]).forEach((s) => {
-      symptomCount[s] = (symptomCount[s] ?? 0) + 1;
-    });
-  });
-  const topSymptoms = Object.entries(symptomCount)
-    .sort((a, b) => b[1] - a[1])
-    .slice(0, 5)
-    .map(([s]) => s);
+  const symptomTexts = checkins
+    .map((c) => (c.symptomText as string) ?? '')
+    .filter(Boolean);
+  const topSymptoms = symptomTexts.length > 0
+    ? [...new Set(symptomTexts)].slice(0, 5)
+    : [];
 
   const aiSummary = await generatePacketSummary(checkins as Parameters<typeof generatePacketSummary>[0], startDate, endDate);
 

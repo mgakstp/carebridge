@@ -39,7 +39,6 @@ export default async function DashboardPage() {
     patient: {
       id: patient.id,
       nickname: patient.nickname,
-      canStrength: patient.canStrength,
     },
     todayDone: !!todayCheckin,
     recentCheckins: (recentCheckins ?? []).map((c) => ({

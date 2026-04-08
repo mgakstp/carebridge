@@ -31,9 +31,9 @@ export async function PUT(req: NextRequest, { params }: { params: Promise<{ id: 
       name: body.name,
       description: body.description,
       category: body.category,
-      targetSymptoms: body.targetSymptoms,
       durationMin: body.durationMin,
       difficulty: body.difficulty,
+      videoUrl: body.videoUrl ?? null,
     })
     .eq('id', parseInt(id))
     .select()

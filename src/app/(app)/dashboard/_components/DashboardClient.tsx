@@ -14,7 +14,7 @@ import { useT } from '@/hooks/useT';
 
 interface Props {
   data: {
-    patient: { id: number; nickname: string; canStrength: boolean };
+    patient: { id: number; nickname: string };
     todayDone: boolean;
     recentCheckins: { date: string; condition: number; painLevel: number }[];
   };
@@ -34,13 +34,13 @@ export default function DashboardClient({ data }: Props) {
 
   return (
     <div className="p-4">
-      {/* 헤더 */}
+      {/* Header */}
       <div className="mb-6 pt-2">
         <p className="text-gray-500 text-sm">{t('dashboardGreeting')}</p>
         <h1 className="text-xl font-bold text-gray-900">{data.patient.nickname}{t('dashboardCaregiverSuffix')}</h1>
       </div>
 
-      {/* 오늘 체크인 카드 */}
+      {/* Today's check-in card */}
       <Link href="/checkin">
         <div
           className={`rounded-2xl p-5 mb-4 ${
@@ -67,7 +67,7 @@ export default function DashboardClient({ data }: Props) {
         </div>
       </Link>
 
-      {/* 7일 추세 미니 차트 */}
+      {/* 7-day trend mini chart */}
       {chartData.length > 1 && (
         <div className="bg-white rounded-2xl p-4 shadow-sm mb-4">
           <div className="flex items-center justify-between mb-3">
@@ -99,7 +99,7 @@ export default function DashboardClient({ data }: Props) {
         </div>
       )}
 
-      {/* 빠른 패킷 생성 */}
+      {/* Quick packet creation */}
       <Link href="/packet">
         <div className="bg-white rounded-2xl p-4 shadow-sm flex items-center justify-between">
           <div>

@@ -37,17 +37,17 @@ export async function POST(req: NextRequest) {
     ]);
   } catch (e) {
     console.error('translate callAI error:', e);
-    // AI 실패 시 원문 그대로 반환
+    // On AI failure, return original texts
     return NextResponse.json({ translations: texts });
   }
 
-  // 번호 제거하고 배열로 파싱
+  // Remove numbering and parse into array
   const lines = result
     .split('\n')
     .map((l) => l.replace(/^\d+\.\s*/, '').trim())
     .filter((l) => l.length > 0);
 
-  // 파싱 결과 수가 맞지 않으면 원문 반환
+  // Return original if parsed count doesn't match
   if (lines.length !== texts.length) {
     return NextResponse.json({ translations: texts });
   }

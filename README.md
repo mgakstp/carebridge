@@ -1,93 +1,337 @@
-# CareBridge (케어브릿지) 🩺
+# CareBridge
 
-**암 환자 보호자를 위한 지능형 건강 기록 및 케어 보조 플랫폼**
+An intelligent health tracking and care support platform for cancer patient caregivers.
 
-CareBridge는 암 환자를 돌보는 보호자들이 환자의 상태를 체계적으로 기록하고, AI 기반의 맞춤형 운동 추천과 의료진 상담용 요약 패킷을 통해 환자 관리의 부담을 덜고 소통의 효율을 높일 수 있도록 돕는 서비스입니다.
-
----
-
-## 🌟 기획 배경 (Motivation)
-
-암 치료 과정은 장기적이며, 그 중심에 있는 보호자들은 막대한 심리적·체체적 부담을 집니다.
-- **기록의 어려움**: 매일 변화하는 환자의 증상을 수기로 관리하기 어렵습니다.
-- **전문적 가이드 부족**: 환자 상태에 맞는 안전한 운동이 무엇인지 알기 어렵습니다.
-- **소통의 한계**: 짧은 진료 시간 동안 수일간의 기록을 의료진에게 정확히 전달하기 어렵습니다.
-
-CareBridge는 이러한 문제들을 해결하여 **보호자의 안정과 환자의 회복**을 돕고자 탄생했습니다.
+CareBridge helps caregivers systematically record patient conditions, receive AI-powered exercise recommendations, get AI meal analysis, and generate visit summary packets for healthcare providers.
 
 ---
 
-## 🛠 주요 기능 (Key Features)
+## Motivation
 
-### 1. 온보딩 및 다중 환자 관리 (Multi-Patient Support)
-- **첫 환자 등록**: 계정 생성 후 환자의 닉네임과 기본적인 근력 운동 가능 여부를 설정합니다.
-- **다중 관리**: 여러 명의 환자를 돌보는 경우, 상점의 '환자 전환기(Switcher)'를 통해 각각의 프로필을 독립적으로 관리할 수 있습니다.
+Cancer treatment is a long-term process, and caregivers carry enormous psychological and physical burdens.
 
-### 2. 일일 체크인 (Daily Check-in)
-- **증상 및 통증 기록**: 환자의 기분, 통증 수치(1-10), 수면 시간, 불편한 증상(오심, 구토, 변비 등)을 매일 기록합니다.
-- **메모 기능**: 특이사항을 간단히 기록하여 변화의 흐름을 파악합니다.
+- **Difficult record-keeping**: Daily symptom changes are hard to track manually.
+- **Lack of safe exercise guidance**: It's hard to know which exercises are safe for the patient's specific cancer type and current condition.
+- **Communication gaps**: Short consultation times make it difficult to convey days of records accurately to healthcare providers.
 
-### 3. AI 맞춤형 운동 추천 (AI Exercise Recommendation)
-- **상태 기반 추천**: 당일 입력한 증상과 통증 정도를 분석하여 AI가 안전하고 부드러운 스트레칭 및 근력 운동을 제안합니다.
-- **즐겨찾기**: 효과가 좋았던 운동은 하트 버튼을 눌러 보관함에 저장할 수 있습니다.
-
-### 4. 보호자 케어 (Caregiver Self-Care)
-- **보호자 기분 기록**: 환자 뿐만 아니라 보호자 본인의 스트레스 수치와 기분을 기록하여 번아웃을 예방합니다.
-- **자가 체크리스트**: 간단한 일상 체크리스트를 통해 자신의 건강도 점검합니다.
-
-### 5. 의료진 상담용 요약 패킷 (Summary Packet)
-- **기록 요약**: 특정 기간(예: 최근 7일)의 기록을 선택하면 AI가 의료진 상담용 영문 요약본을 생성합니다.
-- **PDF 출력/저장**: 생성된 패킷을 인쇄하거나 PDF로 저장하여 병원 방문 시 지참할 수 있습니다.
+CareBridge addresses these problems to support both caregiver well-being and patient recovery.
 
 ---
 
-## 📖 사용 방법 (How to Use)
+## Key Features
 
-CareBridge를 처음 시작하는 분들을 위한 단계별 가이드입니다.
+### 1. Onboarding & Multi-Patient Support
+- Register patients with a nickname, age group, and cancer type.
+- Manage multiple patients from one account using the patient switcher.
 
-### Step 1. 서비스 시작 및 로그인
-- Google 로그인을 통해 간편하게 접속하세요. 
-- 한 계정으로 여러 명의 환자를 관리할 수 있어 가족 구성원 전체의 케어가 가능합니다.
+### 2. Daily Check-in
+- Record the patient's overall condition (1-5), pain level (0-10), sleep hours, meal status, and free-text symptom description.
+- Optional memo field for additional notes.
+- **Red flag alert**: If pain level is 9 or above, the app shows a medical consultation warning.
 
-### Step 2. 환자 등록 (Onboarding)
-- 처음 접속 시 환자의 **닉네임**과 **근력 운동 가능 여부**를 설정합니다. 
-- 등록 후 대시보드에서 해당 환자의 맞춤형 공간이 생성됩니다.
+### 3. AI Exercise Recommendation
+- After a check-in, AI selects 2-3 safe exercises from the exercise pool based on the patient's cancer type, pain level, symptoms, and overall condition.
+- Each recommendation includes a **reason** explaining why that exercise is suitable for the current condition.
+- Exercises can be favorited, marked as completed, and include optional demo videos.
+- See [AI Exercise Logic](#ai-exercise-recommendation-logic) below for details.
 
-### Step 3. 일일 상태 체크인 (Daily Records)
-- 매일 환자의 컨디션, 통증 수치, 수면 시간 및 주요 증상을 기록하세요.
-- 기록된 데이터는 자동으로 분석되어 그래프로 시각화됩니다.
+### 4. AI Meal Analysis
+- In the Records > Meals tab, log each meal (breakfast, lunch, dinner, snack) with appetite score, menu description, and notes.
+- Click **AI Analysis** on any logged meal to get AI-powered nutritional feedback considering the patient's cancer type and current symptoms.
+- The AI analyzes nutritional balance, hydration, and foods that may help or hinder recovery.
 
-### Step 4. AI 운동 추천 활용
-- 체크인 완료 후, AI가 제안하는 **오늘의 추천 운동**을 확인하세요.
-- 환자의 당일 증상과 통증 정도를 고려한 안전한 운동들로 구성됩니다. 마음에 드는 운동은 즐겨찾기에 추가할 수 있습니다.
+### 5. Visit Summary Packet
+- Select a date range and generate an AI summary document for healthcare provider consultations.
+- Includes condition trends, symptom frequency, and key observations.
+- Can be printed or saved as PDF.
 
-### Step 5. 의료진 상담용 패킷 생성
-- 병원 방문 전, **Packet** 메뉴에서 일정 기간(예: 최근 2주)을 선택해 요약본을 생성하세요.
-- AI가 요약한 핵심 상태와 증상 통계를 PDF로 출력하여 의료진에게 전달하면 더 정확한 진료를 받을 수 있습니다.
+### 6. Caregiver Self-Care
+- Record your own mood and stress level daily.
+- Daily self-care checklist (eating, rest, social connection, asking for help).
+- Tips for preventing caregiver burnout.
+
+### 7. Records
+- Tabs for Check-ins, Schedules, Medications, Meals, and Exercise logs.
+- Historical view of all recorded data.
 
 ---
 
-## 🚀 시작하기 (Setup)
+## How to Use
 
-### 설치 및 환경 설정
-1. 저장소를 클론한 후 의존성을 설치합니다.
-   ```bash
-   npm install
-   ```
-2. `.env` 파일에 필요한 환경 변수(Supabase URL/Key, NextAuth Secret, AI API Key)를 설정합니다.
+### Step 1. Login
+- Sign in with Google. One account can manage multiple patients.
 
-### 데이터베이스 초기화 및 더미 데이터
-이미 로그인을 한 번 완료한 상태라면, 아래 명령을 통해 본인 계정에 테스트용 더미 데이터를 추가할 수 있습니다.
-```bash
-npm run db:setup
+### Step 2. Register a Patient (Onboarding)
+- Enter the patient's nickname, age group (optional), and cancer type.
+- Supported cancer types: Liver, Thyroid, Colorectal, Stomach, Breast, Uterine, Lung, Pancreatic, Prostate.
+
+### Step 3. Daily Check-in
+- Go to the Check-in tab and follow the 5-step form:
+  1. Overall condition (1-5)
+  2. Pain level (0-10)
+  3. Sleep hours and meal status
+  4. Symptom description (free text)
+  5. Additional notes (optional)
+
+### Step 4. View AI Exercise Recommendations
+- After completing a check-in, go to the Exercise tab.
+- AI recommends 2-3 exercises with reasons. Each card shows why it was chosen.
+- Mark exercises as complete or add to favorites.
+- All 20 base exercises are available in the "All Exercises" section with edit/delete options.
+
+### Step 5. Log Meals & Get AI Analysis
+- Go to Records > Meals tab.
+- Log each meal with appetite, menu, and notes.
+- Click "AI Analysis" to get nutritional feedback tailored to the patient's condition.
+
+### Step 6. Generate Visit Summary Packet
+- Go to the Packet page before a hospital visit.
+- Select a date range and generate an AI summary.
+- Print or save as PDF to bring to the appointment.
+
+### Step 7. Caregiver Self-Care
+- Go to the My Care tab to record your mood, stress, and daily checklist.
+
+---
+
+## AI Exercise Recommendation Logic
+
+### Overview
+
+When a caregiver completes a daily check-in, the AI analyzes the patient's current state and selects 2-3 exercises from the 20-exercise pool. The recommendation considers:
+
+1. **Cancer type** - Avoids exercises that could be harmful for the specific cancer
+2. **Pain level (0-10)** - Higher pain = gentler exercises
+3. **Overall condition (1-5)** - Determines intensity limits
+4. **Current symptoms** - Free-text analysis of today's symptoms
+
+### Condition-Based Intensity Rules
+
+| Condition | Level | Exercise Rules |
+|-----------|-------|---------------|
+| Very poor | 1-2/5 | Only "easy" difficulty, under 5 minutes, seated/lying stretches only |
+| Fair | 3/5 | Prefer "easy" difficulty, 5-10 minutes max |
+| Good | 4-5/5 | Any difficulty level, normal duration |
+
+### Red Flag Rule
+- If pain level >= 9, **no exercises are recommended**. A rest advisory and medical consultation warning is shown instead.
+
+### Cancer-Type Specific Considerations
+
+The AI prompt instructs the model to consider cancer-specific safety:
+
+| Cancer Type | Avoidance Guidelines |
+|-------------|---------------------|
+| **Stomach Cancer** | Avoid intense abdominal exercises, prefer gentle upper body and lower body stretches |
+| **Liver Cancer** | Avoid intense abdominal/core exercises, prefer gentle stretches and seated exercises |
+| **Colorectal Cancer** | Avoid intense abdominal strain, prefer upper body and gentle lower body exercises |
+| **Pancreatic Cancer** | Avoid intense abdominal exercises, prefer gentle full-body stretches |
+| **Breast Cancer** | Avoid heavy upper-body exercises early in recovery, gentle arm/shoulder stretches preferred |
+| **Lung Cancer** | Avoid heavy upper-body exertion, breathing-friendly stretches and gentle movement preferred |
+| **Uterine Cancer** | Avoid intense core/lower abdominal exercises, gentle stretches preferred |
+| **Thyroid Cancer** | Generally fewer restrictions, gentle neck stretches with caution |
+| **Prostate Cancer** | Avoid intense lower-body strain, gentle walking and stretching preferred |
+
+### Exercise Pool (20 Exercises)
+
+#### Stretching (9 exercises)
+| Name | Duration | Difficulty | Description |
+|------|----------|------------|-------------|
+| Neck Stretch | 5 min | Easy | Gently tilt head towards shoulder, hold 15 seconds |
+| Ankle Rotation | 3 min | Easy | Rotate ankles in circular motion, 10 times each side |
+| Wrist Stretch | 5 min | Easy | Extend arm, fingers down, gently pull back 15 seconds |
+| Shoulder Rolls | 3 min | Easy | Roll shoulders forward then back, 10 times |
+| Hamstring Stretch | 8 min | Easy | Sit on chair edge, extend one leg, lean forward |
+| Chest Opener | 5 min | Easy | Clasp hands behind back, gently lift arms |
+| Cat-Cow Stretch | 5 min | Easy | On hands and knees, alternate arching and rounding back |
+| Side Bend | 5 min | Medium | Stand tall, reach one arm overhead and lean |
+| Seated Leg Extension | 10 min | Easy | Sit straight, lift one leg to horizontal |
+
+#### Strength (11 exercises)
+| Name | Duration | Difficulty | Description |
+|------|----------|------------|-------------|
+| Calf Raise | 8 min | Easy | Stand behind chair, lift heels, 15 reps |
+| Wall Push-up | 10 min | Medium | Face wall, push back from shoulder height |
+| Knee Lifts | 10 min | Medium | March in place, 20 reps |
+| Seated Row | 10 min | Medium | Sit straight, pull arms back as if rowing, 12 reps |
+| Bicep Curl | 8 min | Medium | Water bottle or light weight, 12 reps each arm |
+| Glute Bridge | 10 min | Medium | Lie on back, knees bent, lift hips |
+| Shoulder Press | 8 min | Easy | Sit straight, press light weights overhead, 10 reps |
+| Lateral Arm Raise | 8 min | Easy | Light weights at sides, raise to shoulder height, 10 reps |
+| Chest Press | 10 min | Easy | Lie on back, press light weights upward, 10 reps |
+| Seated Back Row | 10 min | Easy | Sit on chair, pull elbows back with light weights, 12 reps |
+| Squat to Chair | 10 min | Easy | Stand in front of chair, sit down and stand up, 10 reps |
+
+### AI Response Format
+
+The AI returns a JSON array with each exercise including a `reason` field:
+```json
+[
+  {
+    "name": "Shoulder Rolls",
+    "description": "Slowly roll your shoulders forward, then back.",
+    "category": "stretch",
+    "durationMin": 3,
+    "difficulty": "easy",
+    "reason": "Gentle shoulder movement helps relieve tension without straining the abdomen, safe for stomach cancer patients with moderate pain."
+  }
+]
+```
+
+### Flow Diagram
+
+```
+Check-in submitted
+       |
+       v
+  Pain >= 9? ──Yes──> Show rest advisory (no exercises)
+       |
+       No
+       |
+       v
+  Fetch all 20 exercises from DB
+       |
+       v
+  Send to AI with:
+  - Cancer type
+  - Condition (1-5)
+  - Pain level (0-10)
+  - Symptom text
+  - Condition-based intensity guide
+       |
+       v
+  AI selects 2-3 exercises with reasons
+       |
+       v
+  Match AI response to DB records (by name)
+       |
+       v
+  Display with reason, favorite, complete buttons
 ```
 
 ---
 
-## 🌍 언어 지원 (Language)
-- **UI 및 기본 기능**:영어 지원 (다국어 훅 사용)
-- **의료 요약 및 달력**: 의료진과의 글로벌 소통을 위해 영문(English) 기반으로 제공됩니다.
+## AI Meal Analysis Logic
+
+When a caregiver logs a meal and clicks "AI Analysis":
+
+1. The system fetches the patient's latest check-in (pain level, symptoms).
+2. Sends to AI: cancer type, pain level, current symptoms, meal type, and menu description.
+3. AI returns 3-5 sentences analyzing nutritional balance, hydration, and appropriateness for the patient's condition.
+4. The analysis is saved to the `MealLog.aiComment` field and displayed on the meal card.
+
+**Safety rules**: The AI is prohibited from making diagnoses, prescribing diets, or recommending specific supplements or commercial products.
 
 ---
 
-CareBridge는 보호자 여러분의 헌신을 응원하며, 더 나은 케어 환경을 위해 함께합니다. 💜
+## AI Visit Summary Packet Logic
+
+When generating a packet for a date range:
+
+1. All check-ins within the date range are collected.
+2. Sent to AI with condition, pain, sleep, symptoms, and memo data.
+3. AI generates:
+   - Overall condition trend (2-3 factual sentences)
+   - Frequently observed symptoms and patterns
+   - Key observations for the healthcare provider
+4. The summary is stored as JSON and can be printed/saved as PDF.
+
+**Safety rules**: The AI only summarizes recorded data. It is prohibited from making diagnoses, suggesting treatments, mentioning medications, or making prognosis judgments.
+
+---
+
+## Tech Stack
+
+- **Framework**: Next.js 15 (App Router)
+- **Language**: TypeScript
+- **Database**: Supabase (PostgreSQL)
+- **Auth**: NextAuth.js v4 with Google OAuth
+- **AI**: OpenAI GPT-4o (exercise recommendations, meal analysis, packet summaries)
+- **State Management**: TanStack React Query
+- **Styling**: Tailwind CSS
+- **Storage**: Supabase Storage (exercise demo videos)
+
+---
+
+## Setup
+
+### 1. Install dependencies
+```bash
+npm install
+```
+
+### 2. Environment variables
+Create a `.env` file with:
+```
+NEXT_PUBLIC_SUPABASE_URL=your_supabase_url
+SUPABASE_SERVICE_ROLE_KEY=your_service_role_key
+NEXTAUTH_SECRET=your_secret
+NEXTAUTH_URL=http://localhost:3000
+GOOGLE_CLIENT_ID=your_google_client_id
+GOOGLE_CLIENT_SECRET=your_google_client_secret
+OPENAI_API_KEY=your_openai_api_key
+```
+
+### 3. Database setup
+Run `schema.sql` in the Supabase SQL Editor to create all tables and seed the 20 exercises.
+
+### 4. Seed dummy data (optional)
+After logging in at least once:
+```bash
+npm run db:seed
+```
+This inserts test data (patient, 31 check-ins, caregiver moods, exercise logs, favorites) linked to your account.
+
+### 5. Run the dev server
+```bash
+npm run dev
+```
+
+---
+
+## Project Structure
+
+```
+src/
+  app/
+    (app)/              # Authenticated app pages
+      dashboard/        # Main dashboard
+      checkin/          # Daily check-in form
+      exercise/         # Exercise recommendations & management
+      records/          # Check-ins, schedules, meds, meals, exercise logs
+      caregiver/        # Caregiver self-care
+      mypage/           # Patient overview
+      settings/         # Settings & patient profile
+      packet/           # Visit summary packet
+    api/                # API routes
+      auth/             # NextAuth
+      checkins/         # Check-in CRUD & trends
+      exercises/        # Exercise CRUD, favorites, completion, video upload
+      patients/         # Patient CRUD
+      packets/          # Packet generation
+      records/          # Schedules, meds, meal logs, meal analysis
+    onboarding/         # Patient registration
+    login/              # Login page
+  lib/
+    ai.ts              # AI functions (exercise, meal analysis, packet summary)
+    auth.ts            # NextAuth config
+    constants.ts       # Cancer types, meal options, red flag logic
+    exercise.ts        # Exercise recommendation orchestration
+    supabase.ts        # Supabase client & helpers
+    translations.ts    # UI text (English)
+  components/
+    layout/            # Navbar, PageHeader, PatientSwitcher
+  hooks/
+    useT.ts            # Translation hook
+    useAutoTranslate.ts # Auto-translation hook
+scripts/
+  seed.sql             # Dummy data seed script
+  seed-db.ts           # Seed runner
+schema.sql             # Full database schema + exercise seed data
+```
+
+---
+
+## Disclaimer
+
+CareBridge is not a medical diagnosis or treatment tool. It helps organize records and communicate with healthcare providers. Do not enter real names, exact diagnoses, or hospital names.

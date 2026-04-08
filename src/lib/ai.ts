@@ -81,14 +81,13 @@ export interface AIExercise {
   category: 'stretch' | 'strength';
   durationMin: number;
   difficulty: 'easy' | 'medium' | 'hard';
-  targetSymptoms: string[];
+  reason?: string;
 }
 
 export async function recommendExercises(
   cancerType: string,
   painLevel: number,
   symptomText: string,
-  canStrength: boolean,
   pool: AIExercise[],
   condition: number = 3
 ): Promise<AIExercise[]> {
@@ -98,7 +97,6 @@ export async function recommendExercises(
     category: ex.category,
     difficulty: ex.difficulty,
     durationMin: ex.durationMin,
-    targetSymptoms: ex.targetSymptoms,
   })));
 
   const conditionGuide =
@@ -114,12 +112,12 @@ export async function recommendExercises(
       content:
         'You are an exercise recommendation assistant for cancer patients. ' +
         'Based on the patient\'s cancer type, pain level, symptoms, and available exercise pool, select 2-3 safe, gentle exercises. ' +
-        'Consider the specific cancer type when recommending — e.g., avoid intense abdominal exercises for 간암/위암/대장암/췌장암, ' +
-        'avoid heavy upper-body exercises for 유방암/폐암, etc. ' +
+        'Consider the specific cancer type when recommending — e.g., avoid intense abdominal exercises for Liver/Stomach/Colorectal/Pancreatic Cancer, ' +
+        'avoid heavy upper-body exercises for Breast/Lung Cancer, etc. ' +
         'Strictly prohibited: making diagnoses, claiming treatment effects, mentioning medications, suggesting alternatives to medical treatment, or recommending commercial products. ' +
         'These are complementary activities only. ' +
-        'Respond ONLY with the JSON array containing the selected exercise objects from the pool.\n' +
-        'Output format: [{"name":"...","description":"...","category":"...","durationMin":...,"difficulty":"...","targetSymptoms":[...]}]',
+        'Respond ONLY with the JSON array containing the selected exercise objects from the pool. Include a "reason" field explaining why this exercise is suitable for the patient\'s current condition (1 sentence).\n' +
+        'Output format: [{"name":"...","description":"...","category":"...","durationMin":...,"difficulty":"...","reason":"..."}]',
     },
     {
       role: 'user',
@@ -130,7 +128,6 @@ export async function recommendExercises(
         `- Overall condition: ${condition}/5 (1=very poor, 5=very good)\n` +
         `- Today's symptoms: ${symptomText || 'None reported'}\n` +
         `- Pain level: ${painLevel}/10\n` +
-        `- Strength training capable: ${canStrength ? 'Yes' : 'No (stretching only)'}\n\n` +
         `Intensity guideline: ${conditionGuide}\n\n` +
         'Select the 2-3 most suitable exercises from the pool and return as a JSON array.',
     },
@@ -147,7 +144,6 @@ export async function generatePacketSummary(
     condition: number;
     painLevel: number;
     sleepHours: number | null;
-    symptoms: string[];
     symptomText?: string | null;
     memo: string | null;
   }[],
@@ -161,7 +157,7 @@ export async function generatePacketSummary(
         `Condition: ${c.condition}/5, ` +
         `Pain: ${c.painLevel}/10, ` +
         `Sleep: ${c.sleepHours != null ? `${c.sleepHours}h` : 'not recorded'}, ` +
-        `Symptoms: ${c.symptomText || (c.symptoms.length > 0 ? c.symptoms.join(', ') : 'None')}` +
+        `Symptoms: ${c.symptomText || 'None'}` +
         (c.memo ? `, Note: ${c.memo}` : '')
     )
     .join('\n');
@@ -205,7 +201,7 @@ export async function analyzeMeal(
         'Analyze the patient\'s meal and provide helpful feedback considering their cancer type and current condition. ' +
         'Focus on: nutritional balance, hydration, foods that may help or hinder recovery, and portion appropriateness. ' +
         'Strictly prohibited: making diagnoses, prescribing diets, recommending specific supplements or commercial products. ' +
-        'Respond in Korean. Keep the response concise (3-5 sentences).',
+        'Respond in English. Keep the response concise (3-5 sentences).',
     },
     {
       role: 'user',
@@ -218,6 +214,39 @@ export async function analyzeMeal(
         `- Meal type: ${mealType}\n` +
         `- Menu: ${menuDescription}\n\n` +
         'Please analyze this meal and provide feedback appropriate for this patient\'s condition.',
+    },
+  ]);
+}
+
+export async function analyzeDaileMeals(
+  cancerType: string,
+  painLevel: number,
+  symptomText: string,
+  meals: { mealType: string; menu: string; appetite: number }[]
+): Promise<string> {
+  const mealsText = meals
+    .map((m) => `- ${m.mealType}: ${m.menu} (appetite: ${m.appetite}/5)`)
+    .join('\n');
+
+  return callAI([
+    {
+      role: 'system',
+      content:
+        'You are a nutrition analysis assistant for cancer patients. ' +
+        'Analyze all of today\'s meals together and provide a comprehensive daily nutrition summary. ' +
+        'Focus on: overall calorie/protein adequacy, nutritional gaps, hydration, meal timing, and suggestions for improvement. ' +
+        'Strictly prohibited: making diagnoses, prescribing diets, recommending specific supplements or commercial products. ' +
+        'Respond in English. Keep the response concise (4-6 sentences).',
+    },
+    {
+      role: 'user',
+      content:
+        `Patient info:\n` +
+        `- Cancer type: ${cancerType}\n` +
+        `- Current pain level: ${painLevel}/10\n` +
+        `- Current symptoms: ${symptomText || 'None reported'}\n\n` +
+        `Today's meals:\n${mealsText}\n\n` +
+        'Please provide a comprehensive analysis of today\'s overall nutrition.',
     },
   ]);
 }

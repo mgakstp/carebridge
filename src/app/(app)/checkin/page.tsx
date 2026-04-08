@@ -46,10 +46,7 @@ export default function CheckInPage() {
   });
 
   const mutation = useMutation({
-    mutationFn: (data: FormData) => axios.post('/api/checkins', {
-      ...data,
-      symptoms: [],
-    }),
+    mutationFn: (data: FormData) => axios.post('/api/checkins', data),
     onSuccess: (res) => {
       queryClient.invalidateQueries({ queryKey: ['checkins'] });
       queryClient.invalidateQueries({ queryKey: ['checkin-today'] });
@@ -80,7 +77,7 @@ export default function CheckInPage() {
 
   return (
     <div className="min-h-screen bg-gray-50 flex flex-col">
-      {/* 헤더 + 진행바 */}
+      {/* Header + progress bar */}
       <div className="bg-white px-4 pt-4 pb-3 border-b border-gray-100">
         <div className="flex items-center gap-3 mb-3">
           <button onClick={() => (step > 1 ? setStep((s) => s - 1) : router.back())} className="text-gray-400">
@@ -107,7 +104,7 @@ export default function CheckInPage() {
       )}
 
       <div className="flex-1 p-4 overflow-y-auto pb-6">
-        {/* Step 1: 컨디션 */}
+        {/* Step 1: Condition */}
         {step === 1 && (
           <div>
             <h2 className="text-xl font-bold text-gray-900 mb-1">{t('checkinStep1Title')}</h2>
@@ -134,7 +131,7 @@ export default function CheckInPage() {
           </div>
         )}
 
-        {/* Step 2: 통증 */}
+        {/* Step 2: Pain */}
         {step === 2 && (
           <div>
             <h2 className="text-xl font-bold text-gray-900 mb-1">{t('checkinStep2Title')}</h2>
@@ -163,7 +160,7 @@ export default function CheckInPage() {
           </div>
         )}
 
-        {/* Step 3: 수면/식사 */}
+        {/* Step 3: Sleep/Meals */}
         {step === 3 && (
           <div>
             <h2 className="text-xl font-bold text-gray-900 mb-6">{t('checkinStep3Title')}</h2>
@@ -210,15 +207,15 @@ export default function CheckInPage() {
           </div>
         )}
 
-        {/* Step 4: 증상 직접 입력 */}
+        {/* Step 4: Symptom input */}
         {step === 4 && (
           <div>
-            <h2 className="text-xl font-bold text-gray-900 mb-1">오늘의 증상</h2>
-            <p className="text-gray-500 text-sm mb-4">현재 느끼는 증상을 자유롭게 입력해주세요</p>
+            <h2 className="text-xl font-bold text-gray-900 mb-1">{t('checkinStep4Title')}</h2>
+            <p className="text-gray-500 text-sm mb-4">{t('checkinStep4Sub')}</p>
             <textarea
               value={form.symptomText}
               onChange={(e) => setForm((p) => ({ ...p, symptomText: e.target.value }))}
-              placeholder="예: 오른쪽 배 부위가 묵직하고 식욕이 없어요. 어제보다 피로감이 심합니다."
+              placeholder={t('checkinStep4Placeholder')}
               className="w-full h-40 p-4 border border-gray-300 rounded-2xl resize-none focus:outline-none focus:ring-2 focus:ring-blue-500 bg-white"
               maxLength={500}
             />
@@ -226,7 +223,7 @@ export default function CheckInPage() {
           </div>
         )}
 
-        {/* Step 5: 메모 */}
+        {/* Step 5: Memo */}
         {step === 5 && (
           <div>
             <h2 className="text-xl font-bold text-gray-900 mb-1">{t('checkinStep5Title')}</h2>

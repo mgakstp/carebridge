@@ -14,7 +14,6 @@ export async function POST(req: NextRequest) {
       name: z.string().min(1).max(50),
       description: z.string().min(1).max(300),
       category: z.enum(['strength', 'stretch']),
-      targetSymptoms: z.array(z.string()).default([]),
       durationMin: z.number().int().min(1).max(60).default(5),
       difficulty: z.enum(['easy', 'medium', 'hard']).default('easy'),
       videoUrl: z.string().url().optional().or(z.literal('')).transform(v => v || undefined),
@@ -46,11 +45,9 @@ export async function GET(req: NextRequest) {
 
   const { searchParams } = new URL(req.url);
   const category = searchParams.get('category');
-  const symptom = searchParams.get('symptom');
 
   let query = supabase.from('Exercise').select('*');
   if (category) query = query.eq('category', category);
-  if (symptom) query = query.contains('targetSymptoms', [symptom]);
 
   const { data: exercises } = await query.order('difficulty').order('name');
   return NextResponse.json(exercises ?? []);

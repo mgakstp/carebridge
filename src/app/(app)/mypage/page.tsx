@@ -24,7 +24,7 @@ interface CheckIn {
   checkinDate: string;
   condition: number;
   painLevel: number;
-  symptoms: string[];
+  symptomText: string | null;
 }
 
 const CONDITION_EMOJI = ['', '😞', '😔', '😐', '🙂', '😊'];
@@ -153,12 +153,8 @@ export default function MyPage() {
                 <span>Condition {CONDITION_EMOJI[selectedCheckin.condition]} {selectedCheckin.condition}/5</span>
                 <span>Pain {selectedCheckin.painLevel}/10</span>
               </div>
-              {selectedCheckin.symptoms.length > 0 && (
-                <div className="flex flex-wrap gap-1 mt-2">
-                  {selectedCheckin.symptoms.map((s) => (
-                    <span key={s} className="text-xs px-2 py-0.5 bg-blue-100 text-blue-700 rounded-full">{s}</span>
-                  ))}
-                </div>
+              {selectedCheckin.symptomText && (
+                <p className="text-xs text-blue-700 bg-blue-100 rounded-lg px-2 py-1 mt-2">{selectedCheckin.symptomText}</p>
               )}
             </div>
           ) : (

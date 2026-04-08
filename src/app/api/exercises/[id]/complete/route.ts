@@ -13,7 +13,7 @@ export async function POST(req: NextRequest, { params }: { params: Promise<{ id:
   const { id } = await params;
   let exerciseId = parseInt(id);
 
-  // id=0이면 AI 추천 운동 → body 데이터로 DB에 먼저 저장
+  // If id=0, it's an AI-recommended exercise — save to DB from body data first
   if (exerciseId === 0) {
     const body = await req.json().catch(() => ({}));
     const ex = body.exercise;
@@ -30,7 +30,7 @@ export async function POST(req: NextRequest, { params }: { params: Promise<{ id:
         const { data: inserted } = await supabase
           .from('Exercise')
           .insert({ name: ex.name, description: ex.description, category: ex.category,
-            targetSymptoms: ex.targetSymptoms, durationMin: ex.durationMin, difficulty: ex.difficulty })
+            durationMin: ex.durationMin, difficulty: ex.difficulty })
           .select('id')
           .single();
         if (inserted) exerciseId = inserted.id;
@@ -40,8 +40,7 @@ export async function POST(req: NextRequest, { params }: { params: Promise<{ id:
 
   if (!exerciseId) return NextResponse.json({ error: 'invalid exerciseId' }, { status: 400 });
 
-  // 오늘 이미 완료했는지 확인 (KST 기준 오늘의 시작/끝 처리 권장되나 단순성 위해 24시간 이내 또는 현재 날짜 비교)
-  // 여기서는 단순히 가장 최근 기록 하나를 확인하여 토글 처리
+  // Check if already completed today (simplified: check most recent log for toggle)
   const { data: existingLog } = await supabase
     .from('ExerciseLog')
     .select('id')
@@ -53,7 +52,7 @@ export async function POST(req: NextRequest, { params }: { params: Promise<{ id:
     .single();
 
   if (existingLog) {
-    // 이미 있으면 삭제 (취소)
+    // Already exists — delete (undo)
     const { error: delError } = await supabase
       .from('ExerciseLog')
       .delete()
@@ -62,7 +61,7 @@ export async function POST(req: NextRequest, { params }: { params: Promise<{ id:
     return new NextResponse(null, { status: 204 });
   }
 
-  // 없으면 생성 (완료)
+  // Not found — create (mark complete)
   const { data: log, error } = await supabase
     .from('ExerciseLog')
     .insert({ patientId: patient.id, exerciseId, isCompleted: true })

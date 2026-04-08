@@ -10,7 +10,6 @@ const createSchema = z.object({
   painLevel: z.number().int().min(0).max(10),
   sleepHours: z.number().min(0).max(24).optional(),
   mealStatus: z.enum(['Good', 'Fair', 'Poor']).optional(),
-  symptoms: z.array(z.string()).default([]),
   symptomText: z.string().max(500).optional(),
   memo: z.string().max(500).optional(),
 });
@@ -45,7 +44,7 @@ export async function POST(req: NextRequest) {
 
   const body = await req.json();
   const data = createSchema.parse(body);
-  const redFlag = hasRedFlag(data.symptoms, data.painLevel);
+  const redFlag = hasRedFlag(data.painLevel);
 
   const { data: checkin, error } = await supabase
     .from('CheckIn')
@@ -55,7 +54,6 @@ export async function POST(req: NextRequest) {
       painLevel: data.painLevel,
       sleepHours: data.sleepHours ?? null,
       mealStatus: data.mealStatus ?? null,
-      symptoms: data.symptoms,
       symptomText: data.symptomText ?? null,
       memo: data.memo ?? null,
       checkinDate: new Date().toISOString().split('T')[0],

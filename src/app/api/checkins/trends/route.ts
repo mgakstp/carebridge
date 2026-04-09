@@ -22,14 +22,6 @@ export async function GET(req: NextRequest) {
     .gte('checkinDate', since.toISOString().split('T')[0])
     .order('checkinDate', { ascending: true });
 
-  // Collect unique symptom texts
-  const symptomTexts = checkins
-    .map((c) => (c.symptomText as string) ?? '')
-    .filter(Boolean);
-  const topSymptoms = [...new Set(symptomTexts)]
-    .slice(0, 5)
-    .map((text) => ({ symptom: text, count: symptomTexts.filter((t) => t === text).length }));
-
   const trends = checkins.map((c) => ({
     date: (c.checkinDate as string).slice(5), // MM-DD
     condition: c.condition,
@@ -37,5 +29,5 @@ export async function GET(req: NextRequest) {
     sleepHours: c.sleepHours,
   }));
 
-  return NextResponse.json({ trends, topSymptoms });
+  return NextResponse.json({ trends });
 }

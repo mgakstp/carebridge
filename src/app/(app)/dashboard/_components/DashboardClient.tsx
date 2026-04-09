@@ -17,6 +17,7 @@ interface Props {
     patient: { id: number; nickname: string };
     todayDone: boolean;
     recentCheckins: { date: string; condition: number; painLevel: number }[];
+    upcomingSchedules: { id: number; schedDate: string; title: string; category: string; isDone: boolean }[];
   };
 }
 
@@ -101,7 +102,7 @@ export default function DashboardClient({ data }: Props) {
 
       {/* Quick packet creation */}
       <Link href="/packet">
-        <div className="bg-white rounded-2xl p-4 shadow-sm flex items-center justify-between">
+        <div className="bg-white rounded-2xl p-4 shadow-sm flex items-center justify-between mb-4">
           <div>
             <p className="font-semibold text-gray-800">{t('dashboardPacket')}</p>
             <p className="text-xs text-gray-500 mt-0.5">{t('dashboardPacketDesc')}</p>
@@ -109,6 +110,34 @@ export default function DashboardClient({ data }: Props) {
           <span className="text-2xl">📋</span>
         </div>
       </Link>
+
+      {/* Upcoming schedules */}
+      {data.upcomingSchedules.length > 0 && (
+        <div className="bg-white rounded-2xl p-4 shadow-sm">
+          <div className="flex items-center justify-between mb-3">
+            <h2 className="font-semibold text-gray-800">📅 {t('scheduleTitle') || 'Schedule'}</h2>
+            <Link href="/records" className="text-sm text-blue-500">{t('viewAll')}</Link>
+          </div>
+          <div className="space-y-2">
+            {data.upcomingSchedules.map((s) => {
+              const isToday = s.schedDate === new Date().toISOString().split('T')[0];
+              return (
+                <div key={s.id} className="flex items-center gap-3">
+                  <div className={`w-1.5 h-1.5 rounded-full flex-shrink-0 ${isToday ? 'bg-blue-500' : 'bg-gray-300'}`} />
+                  <div className="flex-1 min-w-0">
+                    <p className={`text-sm truncate ${s.isDone ? 'line-through text-gray-400' : 'text-gray-700'}`}>
+                      {s.title}
+                    </p>
+                  </div>
+                  <span className={`text-xs flex-shrink-0 ${isToday ? 'text-blue-500 font-semibold' : 'text-gray-400'}`}>
+                    {isToday ? 'Today' : s.schedDate.slice(5)}
+                  </span>
+                </div>
+              );
+            })}
+          </div>
+        </div>
+      )}
     </div>
   );
 }

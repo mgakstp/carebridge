@@ -3,10 +3,12 @@
 import { useState } from 'react';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import axios from 'axios';
-import { format } from 'date-fns';
+import { format, subDays } from 'date-fns';
 import PageHeader from '@/components/layout/PageHeader';
+import { DatePicker } from '@/components/common/DatePicker';
 
 type Tab = 'checkin' | 'schedule' | 'med' | 'meal' | 'exercise';
+type DateFilter = '7d' | '30d' | 'custom';
 
 // ─── Types ───────────────────────────────────────────────────────────────────
 
@@ -66,10 +68,10 @@ const APPETITE_LABEL = ['', 'Barely ate', 'A little', 'Average', 'Ate well', 'At
 const CONDITION_EMOJI = ['', '😞', '😔', '😐', '🙂', '😊'];
 const MEAL_STATUS_LABEL: Record<string, string> = { good: 'Good', fair: 'Fair', poor: 'Poor' };
 
-function CheckinHistoryTab() {
+function CheckinHistoryTab({ from, to }: { from: string; to: string }) {
   const { data, isLoading } = useQuery<{ checkins: { id: number; checkinDate: string; condition: number; painLevel: number; sleepHours: number | null; mealStatus: string | null; symptomText: string | null; memo: string | null }[]; total: number }>({
-    queryKey: ['checkin-history'],
-    queryFn: () => axios.get('/api/checkins?limit=30').then((r) => r.data),
+    queryKey: ['checkin-history', from, to],
+    queryFn: () => axios.get(`/api/checkins?from=${from}&to=${to}&limit=100`).then((r) => r.data),
   });
 
   const checkins = data?.checkins ?? [];
@@ -86,7 +88,7 @@ function CheckinHistoryTab() {
   }
 
   return (
-    <div className="space-y-3">
+    <div className="overflow-y-auto space-y-3" style={{ height: 'calc(100dvh - 340px)' }}>
       {checkins.map((c) => (
         <div key={c.id} className="bg-white rounded-2xl p-4 shadow-sm">
           <div className="flex items-center justify-between mb-2">
@@ -118,15 +120,15 @@ function CheckinHistoryTab() {
 
 // ─── Tab: Schedule ────────────────────────────────────────────────────────────
 
-function ScheduleTab() {
+function ScheduleTab({ from, to }: { from: string; to: string }) {
   const qc = useQueryClient();
   const today = format(new Date(), 'yyyy-MM-dd');
   const [showForm, setShowForm] = useState(false);
   const [form, setForm] = useState({ schedDate: today, title: '', category: 'hospital', note: '' });
 
   const { data: schedules = [] } = useQuery<Schedule[]>({
-    queryKey: ['schedules'],
-    queryFn: () => axios.get('/api/records/schedules?days=90').then((r) => r.data),
+    queryKey: ['schedules', from, to],
+    queryFn: () => axios.get(`/api/records/schedules?from=${from}&to=${to}`).then((r) => r.data),
   });
 
   const addMutation = useMutation({
@@ -141,12 +143,12 @@ function ScheduleTab() {
   const toggleMutation = useMutation({
     mutationFn: ({ id, isDone }: { id: number; isDone: boolean }) =>
       axios.patch(`/api/records/schedules/${id}`, { isDone }),
-    onSuccess: () => qc.invalidateQueries({ queryKey: ['schedules'] }),
+    onSuccess: () => qc.invalidateQueries({ queryKey: ['schedules', from, to] }),
   });
 
   const deleteMutation = useMutation({
     mutationFn: (id: number) => axios.delete(`/api/records/schedules/${id}`),
-    onSuccess: () => qc.invalidateQueries({ queryKey: ['schedules'] }),
+    onSuccess: () => qc.invalidateQueries({ queryKey: ['schedules', from, to] }),
   });
 
   const upcoming = schedules.filter((s) => !s.isDone);
@@ -167,12 +169,10 @@ function ScheduleTab() {
       {showForm && (
         <div className="bg-blue-50 rounded-2xl p-4 mb-4 space-y-3">
           <div>
-            <label className="text-xs text-gray-500 mb-1 block">Date</label>
-            <input
-              type="date"
+            <DatePicker
+              label="Date"
               value={form.schedDate}
-              onChange={(e) => setForm((p) => ({ ...p, schedDate: e.target.value }))}
-              className="w-full border border-gray-200 rounded-xl p-2.5 text-sm bg-white"
+              onChange={(date) => setForm((p) => ({ ...p, schedDate: date }))}
             />
           </div>
           <div>
@@ -234,7 +234,7 @@ function ScheduleTab() {
       )}
 
       {upcoming.length > 0 && (
-        <div className="space-y-2 mb-4">
+        <div className="overflow-y-auto space-y-2 mb-4" style={{ height: 'calc(100dvh - 400px)' }}>
           {upcoming.map((s) => (
             <div key={s.id} className="bg-white rounded-2xl p-4 shadow-sm">
               <div className="flex items-start justify-between">
@@ -273,7 +273,7 @@ function ScheduleTab() {
       {done.length > 0 && (
         <div>
           <p className="text-xs text-gray-400 mb-2">Completed</p>
-          <div className="space-y-2">
+          <div className="overflow-y-auto space-y-2" style={{ height: 'calc(100dvh - 400px)' }}>
             {done.map((s) => (
               <div key={s.id} className="bg-gray-50 rounded-2xl p-4 opacity-60">
                 <div className="flex items-center justify-between">
@@ -301,22 +301,22 @@ function ScheduleTab() {
 
 // ─── Tab: Medication ──────────────────────────────────────────────────────────
 
-function MedTab() {
+function MedTab({ from, to }: { from: string; to: string }) {
   const qc = useQueryClient();
   const today = format(new Date(), 'yyyy-MM-dd');
   const [showForm, setShowForm] = useState(false);
   const [form, setForm] = useState({ medName: '', dosage: '', sideEffect: '' });
 
   const { data: logs = [] } = useQuery<MedLog[]>({
-    queryKey: ['medlogs', today],
-    queryFn: () => axios.get(`/api/records/medlogs?date=${today}`).then((r) => r.data),
+    queryKey: ['medlogs', from, to],
+    queryFn: () => axios.get(`/api/records/medlogs?from=${from}&to=${to}`).then((r) => r.data),
   });
 
   const addMutation = useMutation({
     mutationFn: (data: { medName: string; dosage: string; sideEffect: string }) =>
       axios.post('/api/records/medlogs', { ...data, logDate: today, taken: true }),
     onSuccess: () => {
-      qc.invalidateQueries({ queryKey: ['medlogs', today] });
+      qc.invalidateQueries({ queryKey: ['medlogs', from, to] });
       setShowForm(false);
       setForm({ medName: '', dosage: '', sideEffect: '' });
     },
@@ -325,19 +325,27 @@ function MedTab() {
   const toggleMutation = useMutation({
     mutationFn: ({ id, taken }: { id: number; taken: boolean }) =>
       axios.patch(`/api/records/medlogs/${id}`, { taken }),
-    onSuccess: () => qc.invalidateQueries({ queryKey: ['medlogs', today] }),
+    onSuccess: () => qc.invalidateQueries({ queryKey: ['medlogs', from, to] }),
   });
 
   const deleteMutation = useMutation({
     mutationFn: (id: number) => axios.delete(`/api/records/medlogs/${id}`),
-    onSuccess: () => qc.invalidateQueries({ queryKey: ['medlogs', today] }),
+    onSuccess: () => qc.invalidateQueries({ queryKey: ['medlogs', from, to] }),
   });
+
+  // Group logs by date
+  const grouped: Record<string, MedLog[]> = {};
+  for (const log of logs) {
+    if (!grouped[log.logDate]) grouped[log.logDate] = [];
+    grouped[log.logDate].push(log);
+  }
+  const sortedDates = Array.from(new Set([today, ...Object.keys(grouped)])).sort((a, b) => b.localeCompare(a));
 
   return (
     <div>
       <div className="flex items-center justify-between mb-4">
         <p className="text-sm text-gray-500">
-          Today {format(new Date(), 'MMM d')} — Medication Log
+          {from === to ? format(new Date(from), 'MMM d') : `${format(new Date(from), 'MMM d')} – ${format(new Date(to), 'MMM d')}`} — Medication Log
         </p>
         <button
           onClick={() => setShowForm(!showForm)}
@@ -397,48 +405,65 @@ function MedTab() {
         </div>
       )}
 
-      {logs.length === 0 ? (
-        <div className="text-center py-12 text-gray-400">
-          <p className="text-3xl mb-2">💊</p>
-          <p className="text-sm">No medication records for today</p>
-        </div>
-      ) : (
-        <div className="space-y-2">
-          {logs.map((log) => (
-            <div key={log.id} className="bg-white rounded-2xl p-4 shadow-sm">
-              <div className="flex items-center justify-between">
-                <div className="flex items-center gap-3">
-                  <button
-                    onClick={() => toggleMutation.mutate({ id: log.id, taken: !log.taken })}
-                    className={`w-7 h-7 rounded-full flex items-center justify-center text-sm border-2 transition-colors ${
-                      log.taken
-                        ? 'bg-green-500 border-green-500 text-white'
-                        : 'border-gray-300 text-gray-300'
-                    }`}
-                  >
-                    {log.taken ? '✓' : ''}
-                  </button>
-                  <div>
-                    <p className={`text-sm font-medium ${log.taken ? 'text-gray-800' : 'text-gray-400'}`}>
-                      {log.medName}
-                    </p>
-                    {log.dosage && <p className="text-xs text-gray-400">{log.dosage}</p>}
-                    {log.sideEffect && (
-                      <p className="text-xs text-orange-500 mt-0.5">Side effect: {log.sideEffect}</p>
-                    )}
-                  </div>
+      <div className="overflow-y-auto space-y-4" style={{ height: 'calc(100dvh - 400px)' }}>
+        {sortedDates.map((date) => {
+          const isToday = date === today;
+          const dayLogs = grouped[date] ?? [];
+          if (!isToday && dayLogs.length === 0) return null;
+          return (
+            <div key={date}>
+              <p className="text-xs font-semibold text-gray-500 mb-2">
+                {isToday ? `Today · ${format(new Date(date), 'MMM d')}` : format(new Date(date), 'MMM d (EEE)')}
+              </p>
+              {dayLogs.length === 0 ? (
+                <p className="text-xs text-gray-400 text-center py-2">No records</p>
+              ) : (
+                <div className="space-y-2">
+                  {dayLogs.map((log) => (
+                    <div key={log.id} className="bg-white rounded-2xl p-4 shadow-sm">
+                      <div className="flex items-center justify-between">
+                        <div className="flex items-center gap-3">
+                          {isToday ? (
+                            <button
+                              onClick={() => toggleMutation.mutate({ id: log.id, taken: !log.taken })}
+                              className={`w-7 h-7 rounded-full flex items-center justify-center text-sm border-2 transition-colors ${
+                                log.taken ? 'bg-green-500 border-green-500 text-white' : 'border-gray-300 text-gray-300'
+                              }`}
+                            >
+                              {log.taken ? '✓' : ''}
+                            </button>
+                          ) : (
+                            <span className={`text-base font-bold ${log.taken ? 'text-green-500' : 'text-red-400'}`}>
+                              {log.taken ? '✓' : '✗'}
+                            </span>
+                          )}
+                          <div>
+                            <p className={`text-sm font-medium ${log.taken ? 'text-gray-800' : 'text-gray-400'}`}>
+                              {log.medName}
+                            </p>
+                            {log.dosage && <p className="text-xs text-gray-400">{log.dosage}</p>}
+                            {log.sideEffect && (
+                              <p className="text-xs text-orange-500 mt-0.5">Side effect: {log.sideEffect}</p>
+                            )}
+                          </div>
+                        </div>
+                        {isToday && (
+                          <button
+                            onClick={() => deleteMutation.mutate(log.id)}
+                            className="text-xs text-gray-400"
+                          >
+                            Delete
+                          </button>
+                        )}
+                      </div>
+                    </div>
+                  ))}
                 </div>
-                <button
-                  onClick={() => deleteMutation.mutate(log.id)}
-                  className="text-xs text-gray-400"
-                >
-                  Delete
-                </button>
-              </div>
+              )}
             </div>
-          ))}
-        </div>
-      )}
+          );
+        })}
+      </div>
     </div>
   );
 }
@@ -447,7 +472,7 @@ function MedTab() {
 
 const MEAL_TYPES = ['breakfast', 'lunch', 'dinner', 'snack'];
 
-function MealTab() {
+function MealTab({ from, to }: { from: string; to: string }) {
   const qc = useQueryClient();
   const today = format(new Date(), 'yyyy-MM-dd');
   const [adding, setAdding] = useState<string | null>(null);
@@ -463,6 +488,14 @@ function MealTab() {
   const { data: logs = [] } = useQuery<MealLog[]>({
     queryKey: ['meallogs', today],
     queryFn: () => axios.get(`/api/records/meallogs?date=${today}`).then((r) => r.data),
+  });
+
+  const yesterday = format(subDays(new Date(), 1), 'yyyy-MM-dd');
+  const hasHistory = from < today;
+  const { data: historyLogs = [] } = useQuery<MealLog[]>({
+    queryKey: ['meallogs-history', from, yesterday],
+    queryFn: () => axios.get(`/api/records/meallogs?from=${from}&to=${yesterday}`).then((r) => r.data),
+    enabled: hasHistory,
   });
 
   const addMutation = useMutation({
@@ -536,7 +569,8 @@ function MealTab() {
         Today {format(new Date(), 'MMM d')} — Meal Log
       </p>
 
-      <div className="space-y-2">
+      <p className="text-xs text-gray-500 font-semibold mb-2">Today · {format(new Date(), 'MMM d')}</p>
+      <div className="overflow-y-auto space-y-2" style={{ height: 'calc(100dvh - 400px)' }}>
         {MEAL_TYPES.map((type) => {
           const log = logs.find((l) => l.mealType === type);
           const isAdding = adding === type;
@@ -734,6 +768,40 @@ function MealTab() {
             </div>
           );
         })}
+
+        {/* Past meals history */}
+        {hasHistory && historyLogs.length > 0 && (
+          <div className="mt-2 pt-4 border-t border-gray-200">
+            <p className="text-xs text-gray-400 font-semibold mb-3">Past Meals</p>
+            {Object.entries(
+              historyLogs.reduce<Record<string, MealLog[]>>((acc, log) => {
+                if (!acc[log.mealDate]) acc[log.mealDate] = [];
+                acc[log.mealDate].push(log);
+                return acc;
+              }, {})
+            )
+              .sort(([a], [b]) => b.localeCompare(a))
+              .map(([date, dayLogs]) => (
+                <div key={date} className="mb-3">
+                  <p className="text-xs text-gray-500 font-medium mb-1">{format(new Date(date), 'MMM d (EEE)')}</p>
+                  <div className="space-y-1">
+                    {dayLogs.map((log) => (
+                      <div key={log.id} className="flex items-center gap-2 bg-white rounded-xl px-3 py-2 shadow-sm">
+                        <span className="text-base">
+                          {log.mealType === 'breakfast' ? '🌅' : log.mealType === 'lunch' ? '☀️' : log.mealType === 'dinner' ? '🌙' : '🍎'}
+                        </span>
+                        <div className="flex-1 min-w-0">
+                          <p className="text-xs font-medium text-gray-700">{MEAL_LABEL[log.mealType]}</p>
+                          {log.menu && <p className="text-xs text-gray-400 truncate">{log.menu}</p>}
+                        </div>
+                        <span className="text-xs text-gray-400">{APPETITE_LABEL[log.appetite]}</span>
+                      </div>
+                    ))}
+                  </div>
+                </div>
+              ))}
+          </div>
+        )}
       </div>
 
       {/* Daily Summary Analysis */}
@@ -879,10 +947,10 @@ interface ExerciseLogEntry {
   } | null;
 }
 
-function ExerciseHistoryTab() {
+function ExerciseHistoryTab({ from, to }: { from: string; to: string }) {
   const { data: logs = [], isLoading } = useQuery<ExerciseLogEntry[]>({
-    queryKey: ['exercise-history'],
-    queryFn: () => axios.get('/api/exercises/logs?days=30').then((r) => r.data),
+    queryKey: ['exercise-history', from, to],
+    queryFn: () => axios.get(`/api/exercises/logs?from=${from}&to=${to}`).then((r) => r.data),
   });
 
   if (isLoading) return <div className="text-center py-12 text-gray-400 text-sm">Loading...</div>;
@@ -905,7 +973,7 @@ function ExerciseHistoryTab() {
   }
 
   return (
-    <div className="space-y-4">
+    <div className="overflow-y-auto space-y-4" style={{ height: 'calc(100dvh - 340px)' }}>
       {Object.entries(grouped).map(([date, dayLogs]) => (
         <div key={date}>
           <p className="text-xs font-medium text-gray-500 mb-2">
@@ -956,12 +1024,24 @@ const TABS: { key: Tab; label: string; icon: string }[] = [
 
 export default function RecordsPage() {
   const [tab, setTab] = useState<Tab>('checkin');
+  const [dateFilter, setDateFilter] = useState<DateFilter>('7d');
+  const [customFrom, setCustomFrom] = useState('');
+  const [customTo, setCustomTo] = useState('');
+
+  const todayStr = format(new Date(), 'yyyy-MM-dd');
+  const from =
+    dateFilter === '7d'
+      ? format(subDays(new Date(), 6), 'yyyy-MM-dd')
+      : dateFilter === '30d'
+      ? format(subDays(new Date(), 29), 'yyyy-MM-dd')
+      : customFrom || format(subDays(new Date(), 6), 'yyyy-MM-dd');
+  const to = dateFilter === 'custom' ? customTo || todayStr : todayStr;
 
   return (
     <div className="p-4">
       <PageHeader title="Records" />
 
-      <div className="flex bg-gray-100 rounded-2xl p-1 mb-5">
+      <div className="flex bg-gray-100 rounded-2xl p-1 mb-3">
         {TABS.map((t) => (
           <button
             key={t.key}
@@ -976,11 +1056,45 @@ export default function RecordsPage() {
         ))}
       </div>
 
-      {tab === 'checkin' && <CheckinHistoryTab />}
-      {tab === 'exercise' && <ExerciseHistoryTab />}
-      {tab === 'schedule' && <ScheduleTab />}
-      {tab === 'med' && <MedTab />}
-      {tab === 'meal' && <MealTab />}
+      {/* Date range filter */}
+      <div className="flex gap-2 mb-3">
+        {(['7d', '30d', 'custom'] as DateFilter[]).map((f) => (
+          <button
+            key={f}
+            onClick={() => setDateFilter(f)}
+            className={`flex-1 py-1.5 rounded-xl text-xs font-medium transition-colors ${
+              dateFilter === f ? 'bg-blue-500 text-white' : 'bg-gray-100 text-gray-500'
+            }`}
+          >
+            {f === '7d' ? '7 Days' : f === '30d' ? '30 Days' : 'Custom'}
+          </button>
+        ))}
+      </div>
+      {dateFilter === 'custom' && (
+        <div className="flex items-center gap-2 mb-3">
+          <div className="flex-1">
+            <DatePicker
+              label="From"
+              value={customFrom || format(subDays(new Date(), 6), 'yyyy-MM-dd')}
+              onChange={setCustomFrom}
+            />
+          </div>
+          <span className="text-gray-400 text-sm">~</span>
+          <div className="flex-1">
+            <DatePicker
+              label="To"
+              value={customTo || todayStr}
+              onChange={setCustomTo}
+            />
+          </div>
+        </div>
+      )}
+
+      {tab === 'checkin' && <CheckinHistoryTab from={from} to={to} />}
+      {tab === 'exercise' && <ExerciseHistoryTab from={from} to={to} />}
+      {tab === 'schedule' && <ScheduleTab from={from} to={to} />}
+      {tab === 'med' && <MedTab from={from} to={to} />}
+      {tab === 'meal' && <MealTab from={from} to={to} />}
     </div>
   );
 }

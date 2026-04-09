@@ -35,6 +35,14 @@ export default async function DashboardPage() {
     .gte('checkinDate', sevenDaysAgo.toISOString().split('T')[0])
     .order('checkinDate', { ascending: true });
 
+  const { data: upcomingSchedules = [] } = await supabase
+    .from('Schedule')
+    .select('id, schedDate, title, category, isDone')
+    .eq('patientId', patient.id)
+    .gte('schedDate', today)
+    .order('schedDate', { ascending: true })
+    .limit(5);
+
   const serialized = {
     patient: {
       id: patient.id,
@@ -45,6 +53,13 @@ export default async function DashboardPage() {
       date: c.checkinDate as string,
       condition: c.condition as number,
       painLevel: c.painLevel as number,
+    })),
+    upcomingSchedules: (upcomingSchedules ?? []).map((s) => ({
+      id: s.id as number,
+      schedDate: s.schedDate as string,
+      title: s.title as string,
+      category: s.category as string,
+      isDone: s.isDone as boolean,
     })),
   };
 

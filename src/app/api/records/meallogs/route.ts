@@ -11,13 +11,19 @@ export async function GET(req: NextRequest) {
   if (!patient) return NextResponse.json({ error: 'No patient' }, { status: 404 });
 
   const { searchParams } = new URL(req.url);
+  const from = searchParams.get('from');
+  const to = searchParams.get('to');
   const dateStr = searchParams.get('date') ?? new Date().toISOString().split('T')[0];
 
-  const { data: logs } = await supabase
-    .from('MealLog')
-    .select('*')
-    .eq('patientId', patient.id)
-    .eq('mealDate', dateStr)
+  let query = supabase.from('MealLog').select('*').eq('patientId', patient.id);
+  if (from && to) {
+    query = query.gte('mealDate', from).lte('mealDate', to);
+  } else {
+    query = query.eq('mealDate', dateStr);
+  }
+
+  const { data: logs } = await query
+    .order('mealDate', { ascending: false })
     .order('createdAt', { ascending: true });
 
   return NextResponse.json(logs ?? []);

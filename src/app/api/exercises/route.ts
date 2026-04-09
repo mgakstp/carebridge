@@ -49,6 +49,6 @@ export async function GET(req: NextRequest) {
   let query = supabase.from('Exercise').select('*');
   if (category) query = query.eq('category', category);
 
-  const { data: exercises } = await query.order('difficulty').order('name');
+  const { data: exercises } = await query.order('name');
   return NextResponse.json(exercises ?? []);
 }

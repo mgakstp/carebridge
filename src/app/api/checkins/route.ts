@@ -22,13 +22,19 @@ export async function GET(req: NextRequest) {
   if (!patient) return NextResponse.json({ error: 'Patient not found' }, { status: 404 });
 
   const { searchParams } = new URL(req.url);
-  const limit = Math.min(parseInt(searchParams.get('limit') ?? '20'), 100);
+  const from = searchParams.get('from');
+  const to = searchParams.get('to');
+  const limit = Math.min(parseInt(searchParams.get('limit') ?? '100'), 200);
   const offset = parseInt(searchParams.get('offset') ?? '0');
 
-  const { data: checkins, count } = await supabase
+  let query = supabase
     .from('CheckIn')
     .select('*', { count: 'exact' })
-    .eq('patientId', patient.id)
+    .eq('patientId', patient.id);
+  if (from) query = query.gte('checkinDate', from);
+  if (to) query = query.lte('checkinDate', to);
+
+  const { data: checkins, count } = await query
     .order('checkinDate', { ascending: false })
     .range(offset, offset + limit - 1);
 

@@ -11,17 +11,22 @@ export async function GET(req: NextRequest) {
   if (!patient) return NextResponse.json({ error: 'Patient not found' }, { status: 404 });
 
   const { searchParams } = new URL(req.url);
+  const from = searchParams.get('from');
+  const to = searchParams.get('to');
   const days = parseInt(searchParams.get('days') ?? '7');
-  const since = new Date();
-  since.setDate(since.getDate() - (days - 1));
-  since.setHours(0, 0, 0, 0);
 
-  const { data: logs } = await supabase
-    .from('ExerciseLog')
-    .select('*, Exercise(*)')
-    .eq('patientId', patient.id)
-    .gte('completedAt', since.toISOString())
-    .order('completedAt', { ascending: false });
+  let query = supabase.from('ExerciseLog').select('*, Exercise(*)').eq('patientId', patient.id);
+  if (from) {
+    query = query.gte('completedAt', from + 'T00:00:00.000Z');
+  } else {
+    const since = new Date();
+    since.setDate(since.getDate() - (days - 1));
+    since.setHours(0, 0, 0, 0);
+    query = query.gte('completedAt', since.toISOString());
+  }
+  if (to) query = query.lte('completedAt', to + 'T23:59:59.999Z');
+
+  const { data: logs } = await query.order('completedAt', { ascending: false });
 
   const formatted = (logs ?? []).map((log) => ({
     ...log,

@@ -50,3 +50,6 @@ desktop.ini
 next-env.d.ts
 
 .claude
+
+# Developer docs (local only)
+ARCHITECTURE.md

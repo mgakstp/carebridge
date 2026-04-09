@@ -555,6 +555,8 @@ function ExerciseVideoModal({ url, onClose }: { url: string; onClose: () => void
   );
 }
 
+const DIFFICULTY_ORDER: Record<string, number> = { easy: 0, medium: 1, hard: 2 };
+
 export default function ExercisePage() {
   const queryClient = useQueryClient();
   const [category, setCategory] = useState<Category>('all');
@@ -577,6 +579,13 @@ export default function ExercisePage() {
       axios
         .get(`/api/exercises${category !== 'all' ? `?category=${category}` : ''}`)
         .then((r) => r.data),
+  });
+
+  const sortedExercises = exercises?.slice().sort((a, b) => {
+    const diffA = DIFFICULTY_ORDER[a.difficulty] ?? 0;
+    const diffB = DIFFICULTY_ORDER[b.difficulty] ?? 0;
+    if (diffA !== diffB) return diffA - diffB;
+    return a.name.localeCompare(b.name);
   });
 
   const { data: todayLogs } = useQuery<any[]>({
@@ -786,8 +795,8 @@ export default function ExercisePage() {
           ))}
         </div>
 
-        <div className="space-y-3">
-          {exercises?.map((ex) => (
+        <div className="overflow-y-auto space-y-3" style={{ maxHeight: '340px' }}>
+          {sortedExercises?.map((ex) => (
             <ExerciseCard
               key={ex.id}
               exercise={ex}

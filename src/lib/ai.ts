@@ -162,7 +162,7 @@ export async function generatePacketSummary(
   }[],
   startDate: string,
   endDate: string
-): Promise<string> {
+): Promise<{ summary: string; symptoms: string[] }> {
   const dataText = checkins
     .map(
       (c) =>
@@ -175,7 +175,7 @@ export async function generatePacketSummary(
     )
     .join('\n');
 
-  return callAI([
+  const raw = await callAI([
     {
       role: 'system',
       content:
@@ -183,20 +183,31 @@ export async function generatePacketSummary(
         'Strictly prohibited: making diagnoses, suggesting treatment methods, recommending medication changes, suggesting specific therapies, or mentioning commercial products or services. ' +
         'Your only role is to objectively summarize recorded data to help prepare for healthcare provider consultations. ' +
         'Write all content in factual terms such as "according to the records" or "observed pattern". ' +
-        'Do not include any judgment about treatment effects or prognosis.',
+        'Do not include any judgment about treatment effects or prognosis. ' +
+        'Respond ONLY with a JSON object in this exact format: {"summary":"...","symptoms":["keyword1","keyword2",...]}',
     },
     {
       role: 'user',
       content:
         `The following are health records from ${startDate} to ${endDate}:\n\n${dataText}\n\n` +
-        'Based on these records, please write a summary to prepare for a healthcare provider consultation.\n\n' +
-        'Include:\n' +
-        '1. Overall condition trend (2-3 sentences, factual only)\n' +
-        '2. Frequently observed symptoms and frequency patterns\n' +
-        '3. Key observations to share with the healthcare provider\n\n' +
-        'Strictly prohibited: diagnostic assumptions, treatment recommendations, medication references, prognosis judgments, or commercial content.',
+        'Based on these records, produce a JSON response with:\n' +
+        '1. "summary": A factual summary (3-5 sentences) covering overall condition trend, frequently observed symptoms, and key observations to share with the healthcare provider.\n' +
+        '2. "symptoms": An array of up to 5 distinct symptom keywords extracted from the records (short phrases only, e.g. "fatigue", "nausea"). Empty array if none.\n\n' +
+        'Strictly prohibited in summary: diagnostic assumptions, treatment recommendations, medication references, prognosis judgments, or commercial content.',
     },
   ]);
+
+  try {
+    const json = raw.match(/\{[\s\S]*\}/)?.[0];
+    if (!json) throw new Error('no json');
+    const parsed = JSON.parse(json);
+    return {
+      summary: parsed.summary ?? raw,
+      symptoms: Array.isArray(parsed.symptoms) ? parsed.symptoms.slice(0, 5) : [],
+    };
+  } catch {
+    return { summary: raw, symptoms: [] };
+  }
 }
 
 export async function analyzeMeal(

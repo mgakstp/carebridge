@@ -11,16 +11,21 @@ export async function GET(req: NextRequest) {
   if (!patient) return NextResponse.json({ error: 'No patient' }, { status: 404 });
 
   const { searchParams } = new URL(req.url);
-  const days = parseInt(searchParams.get('days') ?? '30');
-  const since = new Date();
-  since.setDate(since.getDate() - days);
+  const from = searchParams.get('from');
+  const to = searchParams.get('to');
+  const days = parseInt(searchParams.get('days') ?? '90');
 
-  const { data: schedules } = await supabase
-    .from('Schedule')
-    .select('*')
-    .eq('patientId', patient.id)
-    .gte('schedDate', since.toISOString().split('T')[0])
-    .order('schedDate', { ascending: true });
+  let query = supabase.from('Schedule').select('*').eq('patientId', patient.id);
+  if (from) {
+    query = query.gte('schedDate', from);
+  } else {
+    const since = new Date();
+    since.setDate(since.getDate() - days);
+    query = query.gte('schedDate', since.toISOString().split('T')[0]);
+  }
+  if (to) query = query.lte('schedDate', to);
+
+  const { data: schedules } = await query.order('schedDate', { ascending: true });
 
   return NextResponse.json(schedules ?? []);
 }

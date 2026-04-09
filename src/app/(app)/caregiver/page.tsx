@@ -26,6 +26,7 @@ export default function CaregiverPage() {
   const [note, setNote] = useState('');
   const [checked, setChecked] = useState<Set<number>>(new Set());
   const [saved, setSaved] = useState(false);
+  const [isEditing, setIsEditing] = useState(false);
 
   const MOOD_LABEL = ['', t('caregiverMood1'), t('caregiverMood2'), t('caregiverMood3'), t('caregiverMood4'), t('caregiverMood5')];
   const STRESS_LABEL = ['', t('caregiverStress1'), t('caregiverStress2'), t('caregiverStress3'), t('caregiverStress4'), t('caregiverStress5')];
@@ -46,6 +47,7 @@ export default function CaregiverPage() {
     onSuccess: () => {
       qc.invalidateQueries({ queryKey: ['caregiver-moods'] });
       setSaved(true);
+      setIsEditing(false);
     },
   });
 
@@ -66,34 +68,39 @@ export default function CaregiverPage() {
         {t('caregiverIntro')}
       </div>
 
-      {todayRecord ? (
-        <div className="bg-white rounded-2xl p-4 shadow-sm mb-5">
-          <p className="text-xs text-gray-400 mb-2">{t('caregiverTodayDone')}</p>
-          <div className="flex gap-6">
-            <div className="text-center">
-              <p className="text-3xl">{MOOD_EMOJI[todayRecord.mood]}</p>
-              <p className="text-xs text-gray-500 mt-1">{MOOD_LABEL[todayRecord.mood]}</p>
-            </div>
-            <div className="flex-1">
-              <div className="flex items-center gap-2 mb-1">
-                <span className="text-xs text-gray-500">{t('caregiverStress')}</span>
-                <div className="flex-1 h-2 bg-gray-100 rounded-full">
-                  <div
-                    className="h-2 bg-purple-400 rounded-full"
-                    style={{ width: `${(todayRecord.stress / 5) * 100}%` }}
-                  />
-                </div>
-                <span className="text-xs text-purple-600">{STRESS_LABEL[todayRecord.stress]}</span>
+      {todayRecord && !isEditing ? (
+        <>
+          <div className="bg-white rounded-2xl p-4 shadow-sm mb-3">
+            <p className="text-xs text-gray-400 mb-2">{t('caregiverTodayDone')}</p>
+            <div className="flex gap-6">
+              <div className="text-center">
+                <p className="text-3xl">{MOOD_EMOJI[todayRecord.mood]}</p>
+                <p className="text-xs text-gray-500 mt-1">{MOOD_LABEL[todayRecord.mood]}</p>
               </div>
-              {todayRecord.note && (
-                <p className="text-sm text-gray-600 mt-2 bg-gray-50 rounded-xl p-2">{todayRecord.note}</p>
-              )}
+              <div className="flex-1">
+                <div className="flex items-center gap-2 mb-1">
+                  <span className="text-xs text-gray-500">{t('caregiverStress')}</span>
+                  <div className="flex-1 h-2 bg-gray-100 rounded-full">
+                    <div
+                      className="h-2 bg-purple-400 rounded-full"
+                      style={{ width: `${(todayRecord.stress / 5) * 100}%` }}
+                    />
+                  </div>
+                  <span className="text-xs text-purple-600">{STRESS_LABEL[todayRecord.stress]}</span>
+                </div>
+                {todayRecord.note && (
+                  <p className="text-sm text-gray-600 mt-2 bg-gray-50 rounded-xl p-2">{todayRecord.note}</p>
+                )}
+              </div>
             </div>
           </div>
-          <button onClick={() => setSaved(false)} className="mt-3 text-xs text-purple-500 underline">
-            {t('caregiverReRecord')}
+          <button
+            onClick={() => setIsEditing(true)}
+            className="w-full py-2.5 mb-5 rounded-xl border border-purple-300 text-purple-600 text-sm font-medium hover:bg-purple-50 transition-colors"
+          >
+            ✏️ {t('caregiverReRecord')}
           </button>
-        </div>
+        </>
       ) : saved ? (
         <div className="bg-purple-50 border border-purple-200 rounded-2xl p-4 mb-5 text-center">
           <p className="text-2xl mb-1">💜</p>
@@ -201,7 +208,7 @@ export default function CaregiverPage() {
             {moods.slice(0, 7).map((m) => (
               <div key={m.id} className="flex items-center gap-3">
                 <span className="text-lg">{MOOD_EMOJI[m.mood]}</span>
-                <span className="text-xs text-gray-400 w-16">
+                <span className="text-xs text-gray-400 w-16 shrink-0">
                   {format(new Date(m.moodDate), 'M/d (EEE)')}
                 </span>
                 <div className="flex-1 h-1.5 bg-gray-100 rounded-full">
@@ -210,9 +217,6 @@ export default function CaregiverPage() {
                     style={{ width: `${(m.mood / 5) * 100}%` }}
                   />
                 </div>
-                {m.note && (
-                  <span className="text-xs text-gray-400 truncate max-w-[80px]">{m.note}</span>
-                )}
               </div>
             ))}
           </div>

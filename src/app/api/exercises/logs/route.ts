@@ -13,7 +13,8 @@ export async function GET(req: NextRequest) {
   const { searchParams } = new URL(req.url);
   const days = parseInt(searchParams.get('days') ?? '7');
   const since = new Date();
-  since.setDate(since.getDate() - days);
+  since.setDate(since.getDate() - (days - 1));
+  since.setHours(0, 0, 0, 0);
 
   const { data: logs } = await supabase
     .from('ExerciseLog')

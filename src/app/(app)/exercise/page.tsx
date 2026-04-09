@@ -145,7 +145,7 @@ function ExerciseCard({
             </div>
           )}
           <button
-            onClick={onToggle}
+            onClick={(e) => { e.stopPropagation(); onToggle(); }}
             disabled={isPending}
             className={`w-full py-3 rounded-xl text-sm font-semibold transition-all active:scale-[0.98] ${
               isCompleted

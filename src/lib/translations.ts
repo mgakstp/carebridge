@@ -55,6 +55,16 @@ export const translations = {
   dashboardPacketDesc: 'Generate a 1-page AI summary document',
   dashboardRestAdvice: 'Please rest well today. Consult your healthcare provider.',
 
+  // Treatment stage
+  checkinStageTitle: 'Current Treatment Stage',
+  checkinStageSub: 'Select the stage that best describes your current situation',
+  treatmentStage1: 'During Chemotherapy / Radiation',
+  treatmentStage1Desc: 'Currently receiving chemotherapy or radiation therapy',
+  treatmentStage2: 'Post-Treatment Recovery',
+  treatmentStage2Desc: 'Treatment has ended, currently in recovery',
+  treatmentStage3: 'Survivorship / Maintenance',
+  treatmentStage3Desc: 'Fully recovered, maintaining long-term health',
+
   // Check-in
   checkinTitle: "Today's Check-in",
   checkinStep1Title: "How is today's overall condition?",
@@ -129,6 +139,7 @@ export const translations = {
   exerciseStrength: 'Strength',
   exerciseComplete: 'Mark Complete',
   exerciseCompleted: 'Done!',
+  exerciseUndone: 'Tap to undo',
   exerciseDuration: 'min',
   exerciseAddTitle: 'Add Exercise',
   exerciseEditTitle: 'Edit Exercise',

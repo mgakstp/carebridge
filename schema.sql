@@ -72,7 +72,10 @@ CREATE TABLE "Exercise" (
   category text NOT NULL,
   "durationMin" int NOT NULL DEFAULT 5,
   difficulty text NOT NULL DEFAULT 'easy',
-  "videoUrl" text
+  "videoUrl" text,
+  "targetStage" text NOT NULL DEFAULT 'all',
+  "caregiverTip" text,
+  "precaution" text
 );
 
 CREATE TABLE "ExerciseLog" (
@@ -143,28 +146,130 @@ CREATE TABLE "CaregiverMood" (
   "createdAt" timestamptz NOT NULL DEFAULT now()
 );
 
--- 4. Seed Exercises (20)
-INSERT INTO "Exercise" (name, description, category, "durationMin", difficulty, "videoUrl") VALUES
-  ('Neck Stretch', 'Gently tilt your head towards your shoulder. Hold for 15 seconds.', 'stretch', 5, 'easy', NULL),
-  ('Ankle Rotation', 'Rotate your ankles in a circular motion. 10 times each side.', 'stretch', 3, 'easy', NULL),
-  ('Seated Row', 'Sit straight, pull your arms back as if rowing. Repeat 12 times.', 'strength', 10, 'medium', NULL),
-  ('Calf Raise', 'Stand behind a chair, lift your heels and hold. Repeat 15 times.', 'strength', 8, 'easy', NULL),
-  ('Wrist Stretch', 'Extend one arm, fingers down. Gently pull back for 15 seconds.', 'stretch', 5, 'easy', NULL),
-  ('Shoulder Rolls', 'Slowly roll your shoulders forward, then back. Repeat 10 times.', 'stretch', 3, 'easy', NULL),
-  ('Hamstring Stretch', 'Sit on edge of chair, extend one leg. Lean forward gently.', 'stretch', 8, 'easy', NULL),
-  ('Side Bend', 'Stand tall, reach one arm overhead and lean to the side.', 'stretch', 5, 'medium', NULL),
-  ('Chest Opener', 'Clasp hands behind back, gently lift arms. Hold for 15 seconds.', 'stretch', 5, 'easy', NULL),
-  ('Wall Push-up', 'Face a wall, hands on wall at shoulder height. Push back.', 'strength', 10, 'medium', NULL),
-  ('Seated Leg Extension', 'Sit straight, lift one leg to horizontal and hold.', 'strength', 10, 'easy', NULL),
-  ('Knee Lifts', 'March in place, lifting knees high. 20 repetitions total.', 'strength', 10, 'medium', NULL),
-  ('Bicep Curl', 'Use a water bottle or light weight. 12 repetitions each arm.', 'strength', 8, 'medium', NULL),
-  ('Glute Bridge', 'Lie on back, knees bent. Lift hips towards ceiling.', 'strength', 10, 'medium', NULL),
-  ('Cat-Cow Stretch', 'On hands and knees, alternate between arching and rounding your back. Repeat 10 times.', 'stretch', 5, 'easy', NULL),
-  ('Shoulder Press', 'Sit straight, press light weights overhead. 10 repetitions.', 'strength', 8, 'easy', NULL),
-  ('Lateral Arm Raise', 'Stand with light weights at sides, raise arms to shoulder height. 10 reps.', 'strength', 8, 'easy', NULL),
-  ('Chest Press', 'Lie on back with light weights, press upward. 10 repetitions.', 'strength', 10, 'easy', NULL),
-  ('Seated Back Row', 'Sit on chair, lean forward slightly, pull elbows back with light weights. 12 reps.', 'strength', 10, 'easy', NULL),
-  ('Squat to Chair', 'Stand in front of a chair, slowly sit down and stand up. 10 repetitions.', 'strength', 10, 'easy', NULL);
+-- 4. Seed Exercises (20): 10 Stretch + 10 Strength
+-- targetStage: 'all' (🟢 all stages) | 'recovery' (🟡 post-treatment+) | 'late-recovery' (🔴 survivorship+)
+INSERT INTO "Exercise" (name, description, category, "durationMin", difficulty, "videoUrl", "targetStage", "caregiverTip", "precaution") VALUES
+  -- STRETCH
+  ('Neck Stretch',
+   'Sit upright or recline in bed. Tilt head slowly toward right shoulder, hold 30 sec. Repeat on left. Chin tucks toward chest — 10 reps. Slow side-to-side neck rotation — 3 reps each way. 3 full sets.',
+   'stretch', 8, 'easy', NULL, 'all',
+   'Stand behind or beside patient, ready to catch if dizzy. Do not press down on the neck — gravity is sufficient.',
+   'Seated position only if dizziness is present. Stop if severe pain in back of neck.'),
+
+  ('Ankle & Foot Activation',
+   'Sit in chair or lie in bed. Rotate each ankle clockwise 15 times, then counterclockwise 15 times. Point and flex feet — 15 reps. Lift toes up and down — 15 reps. 2 sets each foot.',
+   'stretch', 6, 'easy', NULL, 'all',
+   'If in bed, place a small pillow under feet for comfort. Low assistance burden — can be done lying down.',
+   'If foot or ankle swelling is present, consult medical team before exercising. If peripheral neuropathy (numbness), proceed slowly and gently.'),
+
+  ('Wrist & Forearm Stretch',
+   'Extend arm with palm facing down, gently pull fingers back with opposite hand — hold 30 sec. Flip palm up, press fingers downward — hold 30 sec. Wrist circles — 15 times each direction. 2 sets each arm.',
+   'stretch', 8, 'medium', NULL, 'all',
+   'Confirm the arm with IV line or port insertion site is avoided before proceeding.',
+   'Do not pull hard on the IV arm during chemotherapy. Reduce intensity if wrist pain or numbness occurs.'),
+
+  ('Shoulder Mobility Flow',
+   'Sit upright. Large slow shoulder rolls — 15 forward, 15 backward. Squeeze shoulder blades together for 5 sec — 10 reps. Cross-body arm pull held 20 sec each side. 2 sets.',
+   'stretch', 8, 'medium', NULL, 'recovery',
+   'For breast cancer patients post-surgery or radiation, range of motion may be limited — reduce range immediately if discomfort reported. Let patient control the cross-body pull; do not pull for them.',
+   'Prohibited if chest or shoulder wound has not healed. No excessive stretching in arm with lymphedema risk.'),
+
+  ('Hamstring & Calf Stretch',
+   'Sit at edge of chair, extend one leg with toes pulled toward body. Keeping back straight, hinge forward from hips — hold 30 sec. Flex and point foot — 10 reps. 3 sets each leg.',
+   'stretch', 12, 'medium', NULL, 'recovery',
+   'Sit or stand beside patient to assist with balance. Do not push patient further into the stretch.',
+   'Confirm with medical team if surgery on hip or lower back. Must confirm with medical team if DVT risk in leg.'),
+
+  ('Deep Side Bend',
+   'Sit or stand, raise one arm overhead. Slowly bend to the opposite side — hold 25 sec. Add slight torso rotation at deepest point. 3 sets each side.',
+   'stretch', 8, 'medium', NULL, 'recovery',
+   'If standing, instruct patient to hold a chair or wall with one hand to prevent falls.',
+   'Prohibited during wound healing after abdominal surgery. Perform seated only if dizziness is present.'),
+
+  ('Chest & Back Opener',
+   'Sit upright, clasp hands behind back. Squeeze shoulder blades together and slowly lift arms — hold 30 sec. Open arms to T-position — hold 10 sec. 3 sets.',
+   'stretch', 8, 'medium', NULL, 'recovery',
+   NULL,
+   'Reduce range or stop if pain after chest surgery or radiation. Stop immediately if shoulder pain during backward pull.'),
+
+  ('Cat-Cow Flow',
+   'On hands and knees (yoga mat recommended). Cat: round spine, tuck chin and pelvis — hold 3 sec. Cow: arch spine, lift head and tailbone — hold 3 sec. 20 full cycles. Thread-the-needle: extend one arm to opposite floor, 5 reps each side.',
+   'stretch', 10, 'medium', NULL, 'recovery',
+   'If four-point position is unstable, use forearm-supported variation. Place thick mat or folded blanket under knees for protection.',
+   'Absolutely prohibited for patients with spinal metastasis. If knee pain, do not use four-point position — substitute lying position in bed.'),
+
+  ('Seated Spinal Twist',
+   'Sit upright, place right hand on left knee. Slowly rotate torso left, looking over the shoulder — hold 30 sec with deep breathing. 3 reps each side.',
+   'stretch', 8, 'medium', NULL, 'recovery',
+   NULL,
+   'Absolutely prohibited for patients with spinal metastasis. Prohibited during recovery from abdominal surgery. Stop immediately if pain during rotation.'),
+
+  ('Standing Hip Flexor Stretch',
+   'Hold chair backrest with one hand. Bend one knee and grasp ankle behind you. Gently push pelvis forward to stretch front of thigh — hold 30 sec. 3 sets each leg.',
+   'stretch', 10, 'medium', NULL, 'late-recovery',
+   'Stand beside patient ready to lightly support waist or shoulder. If balance is unstable, substitute with seated ankle-hold variation.',
+   'If peripheral neuropathy (foot numbness), balance is at risk — use seated version. Prohibited for patients with bone metastasis. Stop immediately if dizziness.'),
+
+  -- STRENGTH
+  ('Calf Raise',
+   'Stand behind chair, hold backrest with both hands. Slowly raise heels — hold 2 sec. Slowly lower. 15 reps × 2 sets.',
+   'strength', 8, 'easy', NULL, 'all',
+   'Hold chair to prevent sliding, or push against wall. If very unsteady, substitute with seated heel raises.',
+   'If peripheral neuropathy with reduced foot sensation, perform seated. Confirm with medical team if significant foot swelling.'),
+
+  ('Wall Push-up',
+   'Stand arm''s length from wall. Place hands at shoulder width and height. Slowly lower chest toward wall by bending elbows. Push back to start. 10–12 reps × 2 sets.',
+   'strength', 10, 'medium', NULL, 'all',
+   'Stand behind patient ready to lightly support lower back or hips.',
+   'Prohibited during wound healing after breast cancer surgery. Must confirm with medical team after shoulder or arm surgery. If wrist pain, perform with fists or stop.'),
+
+  ('Seated Leg Extension',
+   'Sit upright without leaning against chair back. Slowly raise one leg to horizontal — hold 2 sec. Slowly lower. 10–12 reps × 2 sets (both legs).',
+   'strength', 10, 'easy', NULL, 'all',
+   'Lightly support under ankle to share the weight at first, then let patient do independently.',
+   'Confirm with medical team if surgery or radiation site is on leg. Must confirm with medical team if DVT risk in leg.'),
+
+  ('Knee Lifts',
+   'Stand holding chair backrest, or perform seated. Slowly lift one knee to hip height. Slowly lower. Alternate legs — 20 reps total.',
+   'strength', 10, 'medium', NULL, 'recovery',
+   'Stand beside patient if performing standing version. If balance unstable, perform seated — same effect.',
+   'Bone metastasis patients must not perform standing version — seated only. Sit patient down immediately if dizziness.'),
+
+  ('Bicep Curl',
+   'Sit in chair holding 500ml water bottle in both hands. With elbows fixed at sides, slowly curl up — 2 sec. Slowly lower — 2 sec. 12 reps × 2 sets (both arms).',
+   'strength', 8, 'medium', NULL, 'recovery',
+   'Start with water bottle weight, adjust based on patient response. Caregiver can lightly stabilize elbow if it moves.',
+   'Prohibited in arm with venous port or surgery site. Prohibited in arm with lymphedema. Stop if shoulder pain.'),
+
+  ('Glute Bridge',
+   'Lie on back on mat with knees bent. Press feet firmly into floor and slowly lift hips — hold 2 sec. Slowly lower — 2 sec. 10 reps × 2 sets.',
+   'strength', 10, 'medium', NULL, 'recovery',
+   'Lay out mat or thick blanket for comfort. Lightly guide knees inward if they fall outward. Guide patient to roll to side before sitting up.',
+   'Absolutely prohibited for patients with spinal or pelvic metastasis. Prohibited during recovery from abdominal or pelvic surgery. Stop if lower back pain.'),
+
+  ('Shoulder Press',
+   'Sit upright without leaning back. Hold water bottle at shoulder height. Slowly press overhead until elbows nearly straight — hold 2 sec. Slowly lower. 10 reps × 2 sets.',
+   'strength', 8, 'medium', NULL, 'late-recovery',
+   NULL,
+   'Must confirm with medical team after shoulder, arm, or chest surgery. Prohibited in arm with lymphedema risk. Stop immediately if shoulder pain.'),
+
+  ('Lateral Arm Raise',
+   'Sit in chair holding water bottle in both hands. Slowly raise arms to shoulder height — hold 1 sec. Slowly lower. 10 reps × 2 sets.',
+   'strength', 8, 'medium', NULL, 'late-recovery',
+   NULL,
+   'Prohibited in arm with breast cancer-related lymphedema risk. Confirm with medical team after shoulder surgery. Do not raise above shoulder height.'),
+
+  ('Seated Back Row',
+   'Sit in chair, lean forward approximately 30 degrees. Hold water bottle in both hands. Slowly pull elbows back squeezing shoulder blades together — hold 2 sec. Slowly extend forward. 12 reps × 2 sets.',
+   'strength', 10, 'medium', NULL, 'recovery',
+   'Stand behind patient ready to support back to prevent forward fall.',
+   'Prohibited for patients with spinal metastasis. If lower back pain, minimize lean angle or stop.'),
+
+  ('Squat to Chair',
+   'Stand in front of chair with feet shoulder-width apart. Extend arms forward or lightly hold chair backrest. Slowly lower as if sitting — 3 sec. Hold 1 sec when buttocks touch chair, then slowly stand. 10 reps × 2 sets.',
+   'strength', 10, 'medium', NULL, 'late-recovery',
+   'Lightly support patient''s arm from beside, or hold chair steady. Begin with full sit-to-stand sequence.',
+   'Prohibited for patients with bone metastasis. Must confirm with medical team after hip or knee surgery. Sit patient down immediately if dizziness. Ensure knees do not go beyond toes.');
 
 -- 5. Dummy Data
 DO $$

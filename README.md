@@ -25,13 +25,14 @@ CareBridge addresses these problems to support both caregiver well-being and pat
 - Manage multiple patients from one account using the patient switcher.
 
 ### 2. Daily Check-in
-- Record the patient's overall condition (1-5), pain level (0-10), sleep hours, meal status, and free-text symptom description.
-- Optional memo field for additional notes.
-- **Red flag alert**: If pain level is 9 or above, the app shows a medical consultation warning.
+- A 6-step form: **Treatment stage** → Condition → Pain level → Sleep/meals → Symptoms → Notes.
+- Step 1 selects the patient's current treatment stage (During Chemotherapy/Radiation, Post-Treatment Recovery, or Survivorship/Maintenance). This is saved to the patient profile and used to filter exercise recommendations.
+- **Red flag alert**: If pain level is 9 or above, the app shows a medical consultation warning instead of exercise recommendations.
 
 ### 3. AI Exercise Recommendation
-- After a check-in, AI selects 2-3 safe exercises from the exercise pool based on the patient's cancer type, pain level, symptoms, and overall condition.
+- After a check-in, AI selects 2-3 safe exercises from the exercise pool based on cancer type, treatment stage, pain level, symptoms, and overall condition.
 - Each recommendation includes a **reason** explaining why that exercise is suitable for the current condition.
+- Exercise cards show a **target stage badge**, **caregiver tips**, and **precautions** when expanded.
 - Exercises can be favorited, marked as completed, and include optional demo videos.
 - See [AI Exercise Logic](#ai-exercise-recommendation-logic) below for details.
 
@@ -66,12 +67,13 @@ CareBridge addresses these problems to support both caregiver well-being and pat
 - Supported cancer types: Liver, Thyroid, Colorectal, Stomach, Breast, Uterine, Lung, Pancreatic, Prostate.
 
 ### Step 3. Daily Check-in
-- Go to the Check-in tab and follow the 5-step form:
-  1. Overall condition (1-5)
-  2. Pain level (0-10)
-  3. Sleep hours and meal status
-  4. Symptom description (free text)
-  5. Additional notes (optional)
+- Go to the Check-in tab and follow the 6-step form:
+  1. Treatment stage (Chemotherapy/Radiation, Post-Treatment Recovery, Survivorship/Maintenance)
+  2. Overall condition (1-5)
+  3. Pain level (0-10)
+  4. Sleep hours and meal status
+  5. Symptom description (free text)
+  6. Additional notes (optional)
 
 ### Step 4. View AI Exercise Recommendations
 - After completing a check-in, go to the Exercise tab.
@@ -98,12 +100,25 @@ CareBridge addresses these problems to support both caregiver well-being and pat
 
 ### Overview
 
-When a caregiver completes a daily check-in, the AI analyzes the patient's current state and selects 2-3 exercises from the 20-exercise pool. The recommendation considers:
+When a caregiver completes a daily check-in, the AI analyzes the patient's current state and selects 2-3 exercises from the filtered exercise pool. The recommendation considers:
 
-1. **Cancer type** - Avoids exercises that could be harmful for the specific cancer
-2. **Pain level (0-10)** - Higher pain = gentler exercises
-3. **Overall condition (1-5)** - Determines intensity limits
-4. **Current symptoms** - Free-text analysis of today's symptoms
+1. **Treatment stage** - The most important factor; determines which exercises are available and what intensity is safe
+2. **Cancer type** - Avoids exercises that could be harmful for the specific cancer
+3. **Pain level (0-10)** - Higher pain = gentler exercises
+4. **Overall condition (1-5)** - Determines intensity limits
+5. **Current symptoms** - Free-text analysis of today's symptoms
+
+### Treatment Stage Filtering
+
+The exercise pool is filtered by `targetStage` **before** the AI sees it:
+
+| Treatment Stage | Allowed targetStage values |
+|----------------|---------------------------|
+| During Chemotherapy / Radiation | `'all'` only |
+| Post-Treatment Recovery | `'all'`, `'recovery'` |
+| Survivorship / Maintenance | `'all'`, `'recovery'`, `'late-recovery'` |
+
+The AI also receives stage-specific instructions in its prompt (e.g., "avoid exercises that raise heart rate" during chemotherapy).
 
 ### Condition-Based Intensity Rules
 
@@ -134,33 +149,35 @@ The AI prompt instructs the model to consider cancer-specific safety:
 
 ### Exercise Pool (20 Exercises)
 
-#### Stretching (9 exercises)
-| Name | Duration | Difficulty | Description |
-|------|----------|------------|-------------|
-| Neck Stretch | 5 min | Easy | Gently tilt head towards shoulder, hold 15 seconds |
-| Ankle Rotation | 3 min | Easy | Rotate ankles in circular motion, 10 times each side |
-| Wrist Stretch | 5 min | Easy | Extend arm, fingers down, gently pull back 15 seconds |
-| Shoulder Rolls | 3 min | Easy | Roll shoulders forward then back, 10 times |
-| Hamstring Stretch | 8 min | Easy | Sit on chair edge, extend one leg, lean forward |
-| Chest Opener | 5 min | Easy | Clasp hands behind back, gently lift arms |
-| Cat-Cow Stretch | 5 min | Easy | On hands and knees, alternate arching and rounding back |
-| Side Bend | 5 min | Medium | Stand tall, reach one arm overhead and lean |
-| Seated Leg Extension | 10 min | Easy | Sit straight, lift one leg to horizontal |
+10 stretches + 10 strength exercises. Each has a `targetStage` (🟢 All Stages / 🟡 Recovery+ / 🔴 Late Recovery+), `caregiverTip`, and `precaution`. See `EXERCISE_LIST.md` for the full list.
 
-#### Strength (11 exercises)
-| Name | Duration | Difficulty | Description |
-|------|----------|------------|-------------|
-| Calf Raise | 8 min | Easy | Stand behind chair, lift heels, 15 reps |
-| Wall Push-up | 10 min | Medium | Face wall, push back from shoulder height |
-| Knee Lifts | 10 min | Medium | March in place, 20 reps |
-| Seated Row | 10 min | Medium | Sit straight, pull arms back as if rowing, 12 reps |
-| Bicep Curl | 8 min | Medium | Water bottle or light weight, 12 reps each arm |
-| Glute Bridge | 10 min | Medium | Lie on back, knees bent, lift hips |
-| Shoulder Press | 8 min | Easy | Sit straight, press light weights overhead, 10 reps |
-| Lateral Arm Raise | 8 min | Easy | Light weights at sides, raise to shoulder height, 10 reps |
-| Chest Press | 10 min | Easy | Lie on back, press light weights upward, 10 reps |
-| Seated Back Row | 10 min | Easy | Sit on chair, pull elbows back with light weights, 12 reps |
-| Squat to Chair | 10 min | Easy | Stand in front of chair, sit down and stand up, 10 reps |
+#### Stretching (10 exercises)
+| Name | Duration | Difficulty | Target Stage |
+|------|----------|------------|--------------|
+| Neck Stretch | 5 min | Easy | 🟢 All |
+| Wrist & Forearm Stretch | 6 min | Easy | 🟢 All |
+| Ankle & Foot Activation | 5 min | Easy | 🟢 All |
+| Shoulder & Chest Stretch | 7 min | Easy | 🟡 Recovery+ |
+| Hamstring & Lower Back Stretch | 8 min | Easy | 🟡 Recovery+ |
+| Thoracic Spine Rotation | 8 min | Medium | 🟡 Recovery+ |
+| Hip Flexor & Quad Stretch | 8 min | Medium | 🟡 Recovery+ |
+| Full-Body Side Stretch | 7 min | Medium | 🟡 Recovery+ |
+| Seated Spinal Twist | 8 min | Medium | 🟡 Recovery+ |
+| Standing Hip Flexor Stretch | 10 min | Medium | 🔴 Late Recovery+ |
+
+#### Strength (10 exercises)
+| Name | Duration | Difficulty | Target Stage |
+|------|----------|------------|--------------|
+| Calf Raise | 8 min | Easy | 🟢 All |
+| Shoulder Press | 8 min | Easy | 🟢 All |
+| Squat to Chair | 10 min | Easy | 🟢 All |
+| Wall Push-up | 10 min | Medium | 🟡 Recovery+ |
+| Lateral Arm Raise | 8 min | Easy | 🟡 Recovery+ |
+| Glute Bridge | 10 min | Medium | 🟡 Recovery+ |
+| Bicep Curl | 8 min | Medium | 🟡 Recovery+ |
+| Step-Up | 12 min | Medium | 🔴 Late Recovery+ |
+| Resistance Band Row | 10 min | Medium | 🔴 Late Recovery+ |
+| Single-Leg Deadlift | 12 min | Hard | 🔴 Late Recovery+ |
 
 ### AI Response Format
 
@@ -192,8 +209,12 @@ Check-in submitted
   Fetch all 20 exercises from DB
        |
        v
+  Filter pool by treatment stage (targetStage)
+       |
+       v
   Send to AI with:
   - Cancer type
+  - Treatment stage + stage-specific guideline
   - Condition (1-5)
   - Pain level (0-10)
   - Symptom text
@@ -273,14 +294,14 @@ OPENAI_API_KEY=your_openai_api_key
 ```
 
 ### 3. Database setup
-Run `schema.sql` in the Supabase SQL Editor to create all tables and seed the 20 exercises.
+Run `schema.sql` in the Supabase SQL Editor to create all tables and seed the 20 exercises (including `targetStage`, `caregiverTip`, `precaution` columns).
 
 ### 4. Seed dummy data (optional)
-After logging in at least once:
+**Login to the app first**, then:
 ```bash
 npm run db:seed
 ```
-This inserts test data (patient, 31 check-ins, caregiver moods, exercise logs, favorites) linked to your account.
+This inserts test data (1 patient on chemo stage, 35 check-ins, caregiver moods, exercise logs, 4 favorites) linked to your account.
 
 ### 5. Run the dev server
 ```bash

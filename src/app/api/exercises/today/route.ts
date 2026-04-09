@@ -27,12 +27,14 @@ export async function GET() {
   const condition = latestCheckin.condition ?? 3;
   const symptomText = (latestCheckin.symptomText as string) ?? '';
   const cancerType = (patient as any).cancerType ?? '';
+  const treatmentStage = (patient as any).treatmentStage ?? '';
 
   const result = await getTodayRecommendations(
     cancerType,
     symptomText,
     painLevel,
-    condition
+    condition,
+    treatmentStage
   );
   return NextResponse.json(result);
 }

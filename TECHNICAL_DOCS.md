@@ -1,80 +1,167 @@
-# CareBridge Technical Documentation 🛠️
+# CareBridge Technical Documentation
 
-이 문서는 CareBridge 플랫폼의 기술 아키텍처, 사용된 기술 스택 및 API 엔드포인트에 대한 기술적인 명세를 포함합니다.
-
----
-
-## 🏗️ 아키텍처 개요 (Architecture Overview)
-
-CareBridge는 **Next.js 15 (App Router)**를 기반으로 구축된 풀스택 웹 애플리케이션입니다. 
-- **Frontend**: React 서버 컴포넌트와 클라이언트 컴포넌트를 혼합하여 성능을 최적화했습니다.
-- **Backend (API)**: Next.js API Routes를 통해 서버 로직을 처리하며, Supabase를 직접 호출하거나 AI 모델과 통신합니다.
-- **Database**: Supabase(PostgreSQL)를 사용하여 사용자, 환자, 체크인 기록 등의 데이터를 영속화합니다.
-- **AI Layer**: Zai API(GLM-4 모델)를 연동하여 환자 건강 상태 요약 및 맞춤형 운동 추천 로직을 수행합니다.
+This document covers the technical architecture, tech stack, AI integration logic, and API reference for the CareBridge platform.
 
 ---
 
-## 💻 기술 스택 (Tech Stack)
+## Architecture Overview
+
+CareBridge is a full-stack web application built on **Next.js 15 (App Router)**.
+
+- **Frontend**: Mix of React Server Components and Client Components for performance.
+- **Backend (API)**: Next.js API Routes handle server logic, calling Supabase and OpenAI directly.
+- **Database**: Supabase (PostgreSQL) persists users, patients, check-ins, exercise logs, etc.
+- **AI Layer**: OpenAI GPT-4o powers exercise recommendations, meal analysis, and health summary packets.
+
+---
+
+## Tech Stack
 
 ### Core
-- **Framework**: [Next.js 15](https://nextjs.org/)
-- **Language**: [TypeScript](https://www.typescriptlang.org/)
-- **Styling**: [Tailwind CSS](https://tailwindcss.com/)
-- **Database/Auth**: [Supabase](https://supabase.com/) & [NextAuth.js](https://next-auth.js.org/)
+- **Framework**: Next.js 15 (App Router)
+- **Language**: TypeScript
+- **Styling**: Tailwind CSS
+- **Database**: Supabase (PostgreSQL)
+- **Auth**: NextAuth.js v4 with Google OAuth
 
 ### State & Data
-- **Global State**: [Zustand](https://zustand-demo.pmnd.rs/)
-- **Data Fetching**: [TanStack Query v5](https://tanstack.com/query/latest)
-- **Form Management**: [React Hook Form](https://react-hook-form.com/) & [Zod](https://zod.dev/)
-- **Date Utilities**: [date-fns](https://date-fns.org/)
+- **Data Fetching**: TanStack Query v5
+- **Date Utilities**: date-fns
 
 ### Utilities
-- **AI Integration**: Custom Zai API Wrapper (OpenAI compatible)
-- **Export**: [jsPDF](https://rawgit.com/MrRio/jsPDF/master/docs/index.html) & [html2canvas](https://html2canvas.hertzen.com/)
+- **AI Integration**: OpenAI GPT-4o via REST API (`src/lib/ai.ts`)
+- **Export**: jsPDF + html2canvas (PDF generation for visit packets)
 
 ---
 
-## 📡 API Reference
+## AI Integration
 
-모든 API 엔드포인트는 `/api` 프리픽스를 사용하며, 인증된 세션(NextAuth)을 필요로 합니다.
+All AI calls go through `src/lib/ai.ts` → `callAI()`, which handles retry logic (up to 3 retries with exponential backoff) and 60-second timeouts.
 
-### 👥 Patients / Profiles
-- `GET /api/patients`: 현재 사용자가 관리하는 모든 환자 목록 조회.
-- `POST /api/patients`: 새로운 환자 프로필 등록.
-- `PUT /api/patients`: 특정 환자 프로필 업데이트 (닉네임, 근력운동 가능여부 등).
+### Exercise Recommendation (`recommendExercises`)
 
-### ✏️ Health Check-ins
-- `GET /api/checkins`: 환자의 과거 체크인 이력 리스트 조회 (필터링 지원).
-- `POST /api/checkins`: 오늘의 컨디션, 통증, 증상 기록 저장.
+**Inputs**: cancer type, pain level, symptom text, exercise pool, condition (1–5), treatment stage
 
-### 🏃 AI Recommendations
-- `GET /api/exercises/today`: 최근 체크인 데이터를 분석하여 오늘의 맞춤형 운동 목록 반환.
+**Logic**:
+1. Pool is pre-filtered by treatment stage in `src/lib/exercise.ts` before being sent to AI (hard constraint).
+2. AI selects 2–3 exercises from the filtered pool based on all patient factors (soft constraint via prompt engineering).
+3. Returns a JSON array with each exercise including a `reason` field.
 
-### 💜 Caregiver Support
-- `GET /api/caregiver/mood`: 보호자의 기분 및 스트레스 기록 이력 조회.
-- `POST /api/caregiver/mood`: 오늘의 보호자 기분 상태 저장.
+**Treatment Stage — AI Prompt Guidelines**:
 
-### 📅 Records & Schedules
-- `GET /api/records/schedules`: 환자의 진료/검사 일정 조회.
-- `POST /api/records/schedules`: 새로운 일정 등록.
-- `PATCH /api/records/schedules/[id]`: 일정 완료 여부 업데이트.
-- `GET /api/records/medlogs`: 복약 기록 조회.
-- `POST /api/records/meallogs`: 식사량 및 식욕 상태 기록.
+| Stage | AI Instructions |
+|-------|----------------|
+| During Chemotherapy / Radiation | Gentle stretches only, no fatigue-inducing exercises, max 8 min, prefer seated/supine. Strength only if condition ≥ 4. |
+| Post-Treatment Recovery | Balanced mix of stretches and light strength. No high-intensity. Up to 10 min. |
+| Survivorship / Maintenance | Medium difficulty acceptable. Focus on rebuilding strength and endurance. |
 
-### 📄 Summary Packets
-- `GET /api/packets`: 생성된 요약 패킷 목록 조회.
-- `POST /api/packets`: 특정 기간의 데이터를 AI로 요약하여 의료진 상담용 패킷 생성.
-- `DELETE /api/packets/[id]`: 특정 패킷 삭제.
+**Condition-Based Intensity Guidelines**:
+
+| Condition | Rules |
+|-----------|-------|
+| 1–2 / 5 (Very Poor) | Only "easy" difficulty, under 5 min, seated/lying stretches only |
+| 3 / 5 (Fair) | Prefer "easy" to "medium", 6–10 min |
+| 4–5 / 5 (Good) | Medium difficulty acceptable, normal duration |
+
+**Red Flag Rule**: If pain level ≥ 9, no exercises are recommended. A rest advisory is shown instead.
+
+### Meal Analysis (`analyzeMeal`, `analyzeDaileMeals`)
+
+- Per-meal: sends cancer type, pain level, symptoms, meal type, and menu. Returns 3–5 sentences on nutritional balance and appropriateness.
+- Daily summary: aggregates all meals logged for the day and returns a comprehensive 4–6 sentence analysis.
+
+### Visit Summary Packet (`generatePacketSummary`)
+
+- Accepts all check-ins in a date range. Returns: condition trend, symptom frequency, and key observations for the healthcare provider.
+- Strictly prohibited from making diagnoses, recommending treatment, or mentioning medications.
 
 ---
 
-## ⚙️ 주요 환경 변수 (Env Variables)
+## Exercise Pool Filtering (Treatment Stage)
 
-- `DATABASE_URL`: Supabase 연결 문자열
-- `NEXTAUTH_SECRET`: 세션 암호화 보안 키
-- `ZAI_API_KEY`: AI 추천 모델 연동 API 키
-- `NEXT_PUBLIC_SUPABASE_URL`: Supabase 클라이언트 URL
+`src/lib/exercise.ts` filters the exercise pool **before** passing it to AI:
+
+```
+Stage hierarchy: 'all' → 'recovery' → 'late-recovery'
+
+During Chemotherapy/Radiation → allowed: ['all']
+Post-Treatment Recovery       → allowed: ['all', 'recovery']
+Survivorship/Maintenance      → allowed: ['all', 'recovery', 'late-recovery']
+```
+
+Each exercise in the DB has a `targetStage` field (`'all'` | `'recovery'` | `'late-recovery'`). Exercises without a `targetStage` value are always included.
 
 ---
 
-CareBridge는 확장성과 유지보수성을 고려하여 모듈화된 폴더 구조를 유지하고 있으며, 타입 안정성을 위해 엄격한 TypeScript 규칙을 적용하고 있습니다.
+## Database Schema — Exercise Table
+
+The `Exercise` table includes the following key columns:
+
+| Column | Type | Description |
+|--------|------|-------------|
+| `id` | int | Primary key |
+| `name` | text | Exercise name |
+| `description` | text | Brief description |
+| `category` | text | `'stretch'` or `'strength'` |
+| `difficulty` | text | `'easy'`, `'medium'`, or `'hard'` |
+| `durationMin` | int | Recommended duration in minutes |
+| `targetStage` | text | `'all'`, `'recovery'`, or `'late-recovery'` |
+| `caregiverTip` | text | Tip for caregivers assisting with the exercise |
+| `precaution` | text | Safety precaution for the patient |
+| `videoUrl` | text | Optional demo video URL |
+
+---
+
+## API Reference
+
+All endpoints require an authenticated session (NextAuth).
+
+### Patients
+- `GET /api/patients` — List all patients for the current user
+- `POST /api/patients` — Register a new patient
+- `PUT /api/patients` — Update patient profile (nickname, treatment stage, etc.)
+
+### Health Check-ins
+- `GET /api/checkins` — Patient's historical check-in list (with filters)
+- `POST /api/checkins` — Save today's condition, pain, symptoms
+
+### AI Exercise Recommendations
+- `GET /api/exercises/today` — Fetch AI-recommended exercises based on the latest check-in and patient's treatment stage
+
+### Exercises (Management)
+- `GET /api/exercises` — All exercises in pool
+- `POST /api/exercises` — Add a new exercise
+- `PUT /api/exercises/[id]` — Update an exercise
+- `DELETE /api/exercises/[id]` — Delete an exercise
+- `POST /api/exercises/[id]/favorite` — Toggle favorite
+- `POST /api/exercises/[id]/complete` — Mark as completed
+
+### Caregiver Support
+- `GET /api/caregiver/mood` — Caregiver mood/stress history
+- `POST /api/caregiver/mood` — Save today's caregiver mood
+
+### Records & Schedules
+- `GET/POST /api/records/schedules` — Patient appointments/tests
+- `PATCH /api/records/schedules/[id]` — Update completion status
+- `GET/POST /api/records/medlogs` — Medication records
+- `POST /api/records/meallogs` — Log a meal
+- `POST /api/records/meallogs/[id]/analyze` — AI meal analysis
+
+### Visit Summary Packets
+- `GET /api/packets` — List generated packets
+- `POST /api/packets` — Generate AI summary for a date range
+- `DELETE /api/packets/[id]` — Delete a packet
+
+---
+
+## Environment Variables
+
+| Variable | Description |
+|----------|-------------|
+| `NEXT_PUBLIC_SUPABASE_URL` | Supabase project URL |
+| `SUPABASE_SERVICE_ROLE_KEY` | Supabase service role key (server-side only) |
+| `NEXTAUTH_SECRET` | Session encryption secret |
+| `NEXTAUTH_URL` | App URL (e.g., `http://localhost:3000`) |
+| `GOOGLE_CLIENT_ID` | Google OAuth client ID |
+| `GOOGLE_CLIENT_SECRET` | Google OAuth client secret |
+| `OPENAI_API_KEY` | OpenAI API key (GPT-4o) |

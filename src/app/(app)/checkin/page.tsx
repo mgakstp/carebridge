@@ -1,6 +1,6 @@
 'use client';
 
-import { useState } from 'react';
+import { useState, useEffect } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useRouter } from 'next/navigation';
 import axios from 'axios';
@@ -8,7 +8,13 @@ import { MEAL_OPTIONS } from '@/lib/constants';
 import RedFlagAlert from '@/components/common/RedFlagAlert';
 import { useT } from '@/hooks/useT';
 
-const TOTAL_STEPS = 5;
+const TOTAL_STEPS = 6;
+
+const TREATMENT_STAGES = [
+  'During Chemotherapy / Radiation',
+  'Post-Treatment Recovery',
+  'Survivorship / Maintenance',
+] as const;
 
 interface FormData {
   condition: number;
@@ -26,6 +32,7 @@ export default function CheckInPage() {
   const [step, setStep] = useState(1);
   const [showRedFlag, setShowRedFlag] = useState(false);
   const [showDone, setShowDone] = useState(false);
+  const [treatmentStage, setTreatmentStage] = useState<string>('');
   const [form, setForm] = useState<FormData>({
     condition: 3,
     painLevel: 0,
@@ -34,6 +41,18 @@ export default function CheckInPage() {
     symptomText: '',
     memo: '',
   });
+
+  const { data: patient } = useQuery({
+    queryKey: ['patient'],
+    queryFn: () => axios.get('/api/patients').then((r) => r.data?.[0] ?? null),
+  });
+
+  // Pre-select patient's current treatment stage
+  useEffect(() => {
+    if (patient?.treatmentStage && !treatmentStage) {
+      setTreatmentStage(patient.treatmentStage);
+    }
+  }, [patient]);
 
   const today = new Date().toISOString().split('T')[0];
   const { data: todayCheckin } = useQuery({
@@ -46,7 +65,14 @@ export default function CheckInPage() {
   });
 
   const mutation = useMutation({
-    mutationFn: (data: FormData) => axios.post('/api/checkins', data),
+    mutationFn: async (data: FormData) => {
+      // Update treatment stage on patient profile if changed
+      if (patient?.id && treatmentStage && treatmentStage !== patient.treatmentStage) {
+        await axios.put('/api/patients', { id: patient.id, treatmentStage });
+        queryClient.invalidateQueries({ queryKey: ['patient'] });
+      }
+      return axios.post('/api/checkins', data);
+    },
     onSuccess: (res) => {
       queryClient.invalidateQueries({ queryKey: ['checkins'] });
       queryClient.invalidateQueries({ queryKey: ['checkin-today'] });
@@ -104,8 +130,44 @@ export default function CheckInPage() {
       )}
 
       <div className="flex-1 p-4 overflow-y-auto pb-6">
-        {/* Step 1: Condition */}
+        {/* Step 1: Treatment Stage */}
         {step === 1 && (
+          <div>
+            <h2 className="text-xl font-bold text-gray-900 mb-1">{t('checkinStageTitle')}</h2>
+            <p className="text-gray-500 text-sm mb-6">{t('checkinStageSub')}</p>
+            <div className="space-y-3">
+              {([
+                { key: 'treatmentStage1', descKey: 'treatmentStage1Desc', value: TREATMENT_STAGES[0], icon: '💊' },
+                { key: 'treatmentStage2', descKey: 'treatmentStage2Desc', value: TREATMENT_STAGES[1], icon: '🌱' },
+                { key: 'treatmentStage3', descKey: 'treatmentStage3Desc', value: TREATMENT_STAGES[2], icon: '🌟' },
+              ] as const).map(({ key, descKey, value, icon }) => (
+                <button
+                  key={value}
+                  onClick={() => setTreatmentStage(value)}
+                  className={`w-full flex items-center gap-4 p-4 rounded-2xl border-2 text-left transition-all ${
+                    treatmentStage === value
+                      ? 'border-blue-500 bg-blue-50'
+                      : 'border-gray-200 bg-white hover:border-gray-300'
+                  }`}
+                >
+                  <span className="text-3xl">{icon}</span>
+                  <div>
+                    <p className={`font-semibold text-sm ${treatmentStage === value ? 'text-blue-700' : 'text-gray-800'}`}>
+                      {t(key)}
+                    </p>
+                    <p className="text-xs text-gray-500 mt-0.5">{t(descKey)}</p>
+                  </div>
+                  {treatmentStage === value && (
+                    <span className="ml-auto text-blue-500 text-lg">✓</span>
+                  )}
+                </button>
+              ))}
+            </div>
+          </div>
+        )}
+
+        {/* Step 2: Condition (was Step 1) */}
+        {step === 2 && (
           <div>
             <h2 className="text-xl font-bold text-gray-900 mb-1">{t('checkinStep1Title')}</h2>
             <p className="text-gray-500 text-sm mb-8">{t('checkinStep1Sub')}</p>
@@ -131,8 +193,8 @@ export default function CheckInPage() {
           </div>
         )}
 
-        {/* Step 2: Pain */}
-        {step === 2 && (
+        {/* Step 3: Pain (was Step 2) */}
+        {step === 3 && (
           <div>
             <h2 className="text-xl font-bold text-gray-900 mb-1">{t('checkinStep2Title')}</h2>
             <p className="text-gray-500 text-sm mb-8">{t('checkinStep2Sub')}</p>
@@ -160,8 +222,8 @@ export default function CheckInPage() {
           </div>
         )}
 
-        {/* Step 3: Sleep/Meals */}
-        {step === 3 && (
+        {/* Step 4: Sleep/Meals (was Step 3) */}
+        {step === 4 && (
           <div>
             <h2 className="text-xl font-bold text-gray-900 mb-6">{t('checkinStep3Title')}</h2>
             <div className="mb-6">
@@ -207,8 +269,8 @@ export default function CheckInPage() {
           </div>
         )}
 
-        {/* Step 4: Symptom input */}
-        {step === 4 && (
+        {/* Step 5: Symptom input (was Step 4) */}
+        {step === 5 && (
           <div>
             <h2 className="text-xl font-bold text-gray-900 mb-1">{t('checkinStep4Title')}</h2>
             <p className="text-gray-500 text-sm mb-4">{t('checkinStep4Sub')}</p>
@@ -223,8 +285,8 @@ export default function CheckInPage() {
           </div>
         )}
 
-        {/* Step 5: Memo */}
-        {step === 5 && (
+        {/* Step 6: Memo (was Step 5) */}
+        {step === 6 && (
           <div>
             <h2 className="text-xl font-bold text-gray-900 mb-1">{t('checkinStep5Title')}</h2>
             <p className="text-gray-500 text-sm mb-4">{t('checkinStep5Sub')}</p>

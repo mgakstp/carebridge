@@ -89,31 +89,42 @@ export async function recommendExercises(
   painLevel: number,
   symptomText: string,
   pool: AIExercise[],
-  condition: number = 3
+  condition: number = 3,
+  treatmentStage: string = ''
 ): Promise<AIExercise[]> {
-  const poolJson = JSON.stringify(pool.map(ex => ({
+  const poolJson = JSON.stringify(pool.map((ex: any) => ({
     name: ex.name,
     description: ex.description,
     category: ex.category,
     difficulty: ex.difficulty,
     durationMin: ex.durationMin,
+    targetStage: ex.targetStage,
   })));
 
   const conditionGuide =
     condition <= 2
       ? 'Patient condition is VERY POOR (1-2/5). Only recommend "easy" difficulty exercises under 5 minutes. Prefer seated or lying-down stretches.'
       : condition === 3
-      ? 'Patient condition is FAIR (3/5). Prefer "easy" difficulty. Duration should be 5-10 minutes max.'
-      : 'Patient condition is GOOD (4-5/5). Any difficulty level is acceptable. Normal duration is fine.';
+      ? 'Patient condition is FAIR (3/5). Prefer "easy" to "medium" difficulty. Duration should be 6-10 minutes.'
+      : 'Patient condition is GOOD (4-5/5). "Medium" difficulty is acceptable. Normal duration is fine.';
+
+  const stageGuide = treatmentStage.includes('Chemotherapy') || treatmentStage.includes('Radiation')
+    ? 'TREATMENT STAGE — During Chemotherapy/Radiation: Patient is in active treatment. Prioritize gentle stretches only. Avoid any exercise that raises heart rate or causes fatigue. Maximum 8 minutes per exercise. Prefer seated or supine positions. Do NOT recommend strength exercises unless condition is 4+.'
+    : treatmentStage.includes('Post-Treatment')
+    ? 'TREATMENT STAGE — Post-Treatment Recovery: Patient has completed primary treatment. A balanced mix of stretches and light strength exercises is appropriate. Avoid high-intensity movements. Gradually increasing duration (up to 10 minutes) is fine.'
+    : treatmentStage.includes('Survivorship')
+    ? 'TREATMENT STAGE — Survivorship/Maintenance: Patient is in long-term recovery. Medium-difficulty exercises are appropriate. Focus on rebuilding strength and endurance. Normal exercise duration is acceptable.'
+    : '';
 
   const result = await callAI([
     {
       role: 'system',
       content:
         'You are an exercise recommendation assistant for cancer patients. ' +
-        'Based on the patient\'s cancer type, pain level, symptoms, and available exercise pool, select 2-3 safe, gentle exercises. ' +
+        'Based on the patient\'s cancer type, treatment stage, pain level, symptoms, and available exercise pool, select 2-3 safe exercises. ' +
         'Consider the specific cancer type when recommending — e.g., avoid intense abdominal exercises for Liver/Stomach/Colorectal/Pancreatic Cancer, ' +
         'avoid heavy upper-body exercises for Breast/Lung Cancer, etc. ' +
+        'The treatment stage is the most important factor — always follow the stage guideline first, then adjust for condition and pain. ' +
         'Strictly prohibited: making diagnoses, claiming treatment effects, mentioning medications, suggesting alternatives to medical treatment, or recommending commercial products. ' +
         'These are complementary activities only. ' +
         'Respond ONLY with the JSON array containing the selected exercise objects from the pool. Include a "reason" field explaining why this exercise is suitable for the patient\'s current condition (1 sentence).\n' +
@@ -125,10 +136,12 @@ export async function recommendExercises(
         `Exercise Pool (Select from these ONLY):\n${poolJson}\n\n` +
         `Patient status:\n` +
         `- Cancer type: ${cancerType}\n` +
+        `- Treatment stage: ${treatmentStage || 'Not specified'}\n` +
         `- Overall condition: ${condition}/5 (1=very poor, 5=very good)\n` +
         `- Today's symptoms: ${symptomText || 'None reported'}\n` +
         `- Pain level: ${painLevel}/10\n` +
-        `Intensity guideline: ${conditionGuide}\n\n` +
+        (stageGuide ? `\n${stageGuide}\n` : '') +
+        `Condition guideline: ${conditionGuide}\n\n` +
         'Select the 2-3 most suitable exercises from the pool and return as a JSON array.',
     },
   ]);

@@ -17,6 +17,9 @@ interface Exercise {
   difficulty: string;
   videoUrl?: string;
   reason?: string;
+  targetStage?: string;
+  caregiverTip?: string;
+  precaution?: string;
 }
 
 type Category = 'all' | 'strength' | 'stretch';
@@ -62,7 +65,7 @@ function ExerciseCard({
               <p className="font-semibold text-gray-800">{displayName}</p>
               {isCompleted && <span className="text-green-500 text-sm">✓</span>}
             </div>
-            <div className="flex gap-2 ml-7">
+            <div className="flex gap-2 ml-7 flex-wrap">
               <span
                 className={`text-[10px] px-2 py-0.5 rounded-full font-medium ${
                   exercise.category === 'stretch'
@@ -75,6 +78,17 @@ function ExerciseCard({
               <span className="text-[10px] text-gray-400 font-medium bg-gray-50 px-2 py-0.5 rounded-full">
                 {exercise.durationMin} {tr(t('exerciseDuration'))}
               </span>
+              {exercise.targetStage && (
+                <span className={`text-[10px] px-2 py-0.5 rounded-full font-medium ${
+                  exercise.targetStage === 'all'
+                    ? 'bg-green-50 text-green-600'
+                    : exercise.targetStage === 'recovery'
+                    ? 'bg-yellow-50 text-yellow-600'
+                    : 'bg-red-50 text-red-500'
+                }`}>
+                  {exercise.targetStage === 'all' ? '🟢 All Stages' : exercise.targetStage === 'recovery' ? '🟡 Recovery+' : '🔴 Late Recovery+'}
+                </span>
+              )}
             </div>
           </div>
           <div className="flex items-center gap-2 ml-2">
@@ -118,16 +132,33 @@ function ExerciseCard({
             </div>
           )}
           <p className="text-sm text-gray-600 mb-3 leading-relaxed">{displayDesc}</p>
+          {exercise.caregiverTip && (
+            <div className="bg-purple-50 border border-purple-100 rounded-xl px-3 py-2 mb-2">
+              <p className="text-[10px] font-semibold text-purple-500 mb-1">👥 Caregiver Tips</p>
+              <p className="text-xs text-purple-700 leading-relaxed">{tr(exercise.caregiverTip)}</p>
+            </div>
+          )}
+          {exercise.precaution && (
+            <div className="bg-orange-50 border border-orange-100 rounded-xl px-3 py-2 mb-3">
+              <p className="text-[10px] font-semibold text-orange-500 mb-1">⚠️ Precautions</p>
+              <p className="text-xs text-orange-700 leading-relaxed">{tr(exercise.precaution)}</p>
+            </div>
+          )}
           <button
             onClick={onToggle}
             disabled={isPending}
-            className={`w-full py-3 rounded-xl text-sm font-semibold transition-all ${
+            className={`w-full py-3 rounded-xl text-sm font-semibold transition-all active:scale-[0.98] ${
               isCompleted
-                ? 'bg-emerald-50 text-emerald-600 border border-emerald-100 shadow-none'
-                : 'bg-gradient-to-r from-blue-500 to-indigo-600 text-white shadow-md shadow-blue-200 active:scale-[0.98]'
+                ? 'bg-emerald-50 text-emerald-600 border border-emerald-200'
+                : 'bg-gradient-to-r from-blue-500 to-indigo-600 text-white shadow-md shadow-blue-200'
             }`}
           >
-            {isCompleted ? t('exerciseCompleted') : t('exerciseComplete')}
+            {isCompleted ? (
+              <span className="flex items-center justify-center gap-2">
+                <span>✓ {t('exerciseCompleted')}</span>
+                <span className="text-xs font-normal text-emerald-400">· tap to undo</span>
+              </span>
+            ) : t('exerciseComplete')}
           </button>
           {(onEdit || onDelete) && (
             <div className="flex gap-4 mt-3 justify-end px-1">
@@ -679,7 +710,7 @@ export default function ExercisePage() {
           <>
             <p className="text-xs text-gray-400 mb-3">{t('exerciseTodayHint')}</p>
             <div className="space-y-3">
-              {todayRec.exercises.filter((ex: Exercise) => !favoriteNames.has(ex.name)).map((ex: Exercise, i: number) => {
+              {todayRec.exercises.map((ex: Exercise, i: number) => {
                 const isFav = ex.id === 0 ? favoriteNames.has(ex.name) : favoriteIds.has(ex.id);
                 const realId = ex.id === 0 && isFav ? (favoriteNameToId.get(ex.name) ?? 0) : ex.id;
                 const isDone = ex.id === 0 ? completedTodayNames.has(ex.name) : completedTodayIds.has(ex.id);

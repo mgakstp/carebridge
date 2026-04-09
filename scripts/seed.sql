@@ -19,29 +19,41 @@ BEGIN
   ON CONFLICT ("userId", nickname) DO UPDATE SET "updatedAt" = now()
   RETURNING id INTO v_pat_id;
 
-  -- Exercises (20)
+  -- Exercises (20): 10 Stretch + 10 Strength
   INSERT INTO "Exercise" (name, description, category, "durationMin", difficulty) VALUES
-    ('Neck Stretch', 'Gently tilt your head towards your shoulder. Hold for 15 seconds.', 'stretch', 5, 'easy'),
-    ('Ankle Rotation', 'Rotate your ankles in a circular motion. 10 times each side.', 'stretch', 3, 'easy'),
-    ('Seated Row', 'Sit straight, pull your arms back as if rowing. Repeat 12 times.', 'strength', 10, 'medium'),
+    ('Neck Stretch', 'Tilt head toward shoulder and hold 30 seconds. Add chin tucks (10 reps) and slow side-to-side neck rotation. 3 sets each direction.', 'stretch', 8, 'medium'),
+    ('Ankle & Foot Activation', 'Rotate each ankle 15 times each direction. Follow with point-and-flex 15 reps and toe raises 15 reps. 2 sets each foot.', 'stretch', 6, 'easy'),
+    ('Wrist & Forearm Stretch', 'Extend arm palm-down, pull fingers back 30 seconds. Flip palm-up and hold 30 seconds. Add wrist circles 15 times each direction. 2 sets each arm.', 'stretch', 8, 'medium'),
+    ('Shoulder Mobility Flow', 'Large slow shoulder rolls — 15 forward, 15 backward. Add shoulder blade squeezes (5 seconds each, 10 reps). Finish with cross-body arm pull held 20 seconds each side. 2 sets.', 'stretch', 8, 'medium'),
+    ('Hamstring & Calf Stretch', 'Sit at chair edge, extend one leg with foot flexed. Hinge from hips and hold 30 seconds. Add 10 active pumps (flex/point). 3 sets each leg.', 'stretch', 12, 'medium'),
+    ('Deep Side Bend', 'Stand tall, raise one arm overhead and bend deeply to the side. Hold 25 seconds, breathing into the stretch. Add a slight torso rotation at the deepest point. 3 sets each side.', 'stretch', 8, 'medium'),
+    ('Chest & Back Opener', 'Clasp hands behind back, squeeze shoulder blades and lift arms for 30 seconds. Open arms to T-position and hold 10 seconds. 3 full sets.', 'stretch', 8, 'medium'),
+    ('Cat-Cow Flow', 'On hands and knees, flow through full cat (round spine, tuck chin and pelvis) and cow (arch spine, lift head and tailbone) holding each for 3 seconds. 20 full cycles. Finish with 5 thread-the-needle rotations each side.', 'stretch', 10, 'medium'),
+    ('Seated Spinal Twist', 'Sit upright, place right hand on left knee, rotate torso left and look over your shoulder. Hold 30 seconds, breathing deeply to deepen the twist. 3 reps each side.', 'stretch', 8, 'medium'),
+    ('Standing Hip Flexor Stretch', 'Hold a chair for support, bend one knee and hold ankle behind you. Tilt pelvis forward to deepen the quad and hip flexor stretch. Hold 30 seconds. 3 sets each leg.', 'stretch', 10, 'medium'),
     ('Calf Raise', 'Stand behind a chair, lift your heels and hold. Repeat 15 times.', 'strength', 8, 'easy'),
-    ('Wrist Stretch', 'Extend one arm, fingers down. Gently pull back for 15 seconds.', 'stretch', 5, 'easy'),
-    ('Shoulder Rolls', 'Slowly roll your shoulders forward, then back. Repeat 10 times.', 'stretch', 3, 'easy'),
-    ('Hamstring Stretch', 'Sit on edge of chair, extend one leg. Lean forward gently.', 'stretch', 8, 'easy'),
-    ('Side Bend', 'Stand tall, reach one arm overhead and lean to the side.', 'stretch', 5, 'medium'),
-    ('Chest Opener', 'Clasp hands behind back, gently lift arms. Hold for 15 seconds.', 'stretch', 5, 'easy'),
     ('Wall Push-up', 'Face a wall, hands on wall at shoulder height. Push back.', 'strength', 10, 'medium'),
     ('Seated Leg Extension', 'Sit straight, lift one leg to horizontal and hold.', 'strength', 10, 'easy'),
     ('Knee Lifts', 'March in place, lifting knees high. 20 repetitions total.', 'strength', 10, 'medium'),
     ('Bicep Curl', 'Use a water bottle or light weight. 12 repetitions each arm.', 'strength', 8, 'medium'),
     ('Glute Bridge', 'Lie on back, knees bent. Lift hips towards ceiling.', 'strength', 10, 'medium'),
-    ('Cat-Cow Stretch', 'On hands and knees, alternate between arching and rounding your back. Repeat 10 times.', 'stretch', 5, 'easy'),
     ('Shoulder Press', 'Sit straight, press light weights overhead. 10 repetitions.', 'strength', 8, 'easy'),
     ('Lateral Arm Raise', 'Stand with light weights at sides, raise arms to shoulder height. 10 reps.', 'strength', 8, 'easy'),
-    ('Chest Press', 'Lie on back with light weights, press upward. 10 repetitions.', 'strength', 10, 'easy'),
     ('Seated Back Row', 'Sit on chair, lean forward slightly, pull elbows back with light weights. 12 reps.', 'strength', 10, 'easy'),
     ('Squat to Chair', 'Stand in front of a chair, slowly sit down and stand up. 10 repetitions.', 'strength', 10, 'easy')
   ON CONFLICT DO NOTHING;
+
+  -- Update existing stretch exercises to new higher-intensity descriptions
+  UPDATE "Exercise" SET description = 'Tilt head toward shoulder and hold 30 seconds. Add chin tucks (10 reps) and slow side-to-side neck rotation. 3 sets each direction.', "durationMin" = 8, difficulty = 'medium' WHERE name = 'Neck Stretch';
+  UPDATE "Exercise" SET name = 'Ankle & Foot Activation', description = 'Rotate each ankle 15 times each direction. Follow with point-and-flex 15 reps and toe raises 15 reps. 2 sets each foot.', "durationMin" = 6, difficulty = 'easy' WHERE name = 'Ankle Rotation';
+  UPDATE "Exercise" SET name = 'Wrist & Forearm Stretch', description = 'Extend arm palm-down, pull fingers back 30 seconds. Flip palm-up and hold 30 seconds. Add wrist circles 15 times each direction. 2 sets each arm.', "durationMin" = 8, difficulty = 'medium' WHERE name = 'Wrist Stretch';
+  UPDATE "Exercise" SET name = 'Shoulder Mobility Flow', description = 'Large slow shoulder rolls — 15 forward, 15 backward. Add shoulder blade squeezes (5 seconds each, 10 reps). Finish with cross-body arm pull held 20 seconds each side. 2 sets.', "durationMin" = 8, difficulty = 'medium' WHERE name = 'Shoulder Rolls';
+  UPDATE "Exercise" SET name = 'Hamstring & Calf Stretch', description = 'Sit at chair edge, extend one leg with foot flexed. Hinge from hips and hold 30 seconds. Add 10 active pumps (flex/point). 3 sets each leg.', "durationMin" = 12, difficulty = 'medium' WHERE name = 'Hamstring Stretch';
+  UPDATE "Exercise" SET name = 'Deep Side Bend', description = 'Stand tall, raise one arm overhead and bend deeply to the side. Hold 25 seconds, breathing into the stretch. Add a slight torso rotation at the deepest point. 3 sets each side.', "durationMin" = 8, difficulty = 'medium' WHERE name = 'Side Bend';
+  UPDATE "Exercise" SET name = 'Chest & Back Opener', description = 'Clasp hands behind back, squeeze shoulder blades and lift arms for 30 seconds. Open arms to T-position and hold 10 seconds. 3 full sets.', "durationMin" = 8, difficulty = 'medium' WHERE name = 'Chest Opener';
+  UPDATE "Exercise" SET name = 'Cat-Cow Flow', description = 'On hands and knees, flow through full cat (round spine, tuck chin and pelvis) and cow (arch spine, lift head and tailbone) holding each for 3 seconds. 20 full cycles. Finish with 5 thread-the-needle rotations each side.', "durationMin" = 10, difficulty = 'medium' WHERE name IN ('Cat-Cow Stretch', 'Cat-Cow Flow');
+  -- Remove exercises replaced by new structure
+  DELETE FROM "Exercise" WHERE name IN ('Seated Row', 'Chest Press');
 
   -- Check-ins
   INSERT INTO "CheckIn" ("patientId", condition, "painLevel", "sleepHours", "mealStatus", "symptomText", memo, "checkinDate") VALUES

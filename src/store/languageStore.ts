@@ -5,15 +5,13 @@ import type { Lang } from '@/lib/translations';
 interface LanguageState {
   lang: Lang;
   setLang: (lang: Lang) => void;
-  toggle: () => void;
 }
 
 export const useLanguageStore = create<LanguageState>()(
   persist(
-    (set, get) => ({
-      lang: 'en',
+    (set) => ({
+      lang: 'en' as Lang,
       setLang: (lang) => set({ lang }),
-      toggle: () => set({ lang: get().lang === 'ko' ? 'en' : 'ko' }),
     }),
     { name: 'carebridge-lang' }
   )

@@ -1,17 +1,29 @@
 -- schema.sql
+-- schema.sql
+-- 0. Create schema & grant access
+CREATE SCHEMA IF NOT EXISTS care_bridge;
+
+GRANT USAGE ON SCHEMA care_bridge TO anon, authenticated, service_role;
+ALTER DEFAULT PRIVILEGES IN SCHEMA care_bridge
+  GRANT ALL ON TABLES TO anon, authenticated, service_role;
+ALTER DEFAULT PRIVILEGES IN SCHEMA care_bridge
+  GRANT ALL ON SEQUENCES TO anon, authenticated, service_role;
+
+SET search_path TO care_bridge;
+
 -- 1. Reset Tables (CASCADE to handle foreign keys)
-DROP TABLE IF EXISTS "CaregiverMood" CASCADE;
-DROP TABLE IF EXISTS "MealLog" CASCADE;
-DROP TABLE IF EXISTS "MedLog" CASCADE;
-DROP TABLE IF EXISTS "Schedule" CASCADE;
-DROP TABLE IF EXISTS "Packet" CASCADE;
-DROP TABLE IF EXISTS "Favorite" CASCADE;
-DROP TABLE IF EXISTS "ExerciseLog" CASCADE;
-DROP TABLE IF EXISTS "CheckIn" CASCADE;
-DROP TABLE IF EXISTS "Exercise" CASCADE;
-DROP TABLE IF EXISTS "Patient" CASCADE;
-DROP TABLE IF EXISTS "Account" CASCADE;
-DROP TABLE IF EXISTS "users" CASCADE;
+DROP TABLE IF EXISTS care_bridge."CaregiverMood" CASCADE;
+DROP TABLE IF EXISTS care_bridge."MealLog" CASCADE;
+DROP TABLE IF EXISTS care_bridge."MedLog" CASCADE;
+DROP TABLE IF EXISTS care_bridge."Schedule" CASCADE;
+DROP TABLE IF EXISTS care_bridge."Packet" CASCADE;
+DROP TABLE IF EXISTS care_bridge."Favorite" CASCADE;
+DROP TABLE IF EXISTS care_bridge."ExerciseLog" CASCADE;
+DROP TABLE IF EXISTS care_bridge."CheckIn" CASCADE;
+DROP TABLE IF EXISTS care_bridge."Exercise" CASCADE;
+DROP TABLE IF EXISTS care_bridge."Patient" CASCADE;
+DROP TABLE IF EXISTS care_bridge."Account" CASCADE;
+DROP TABLE IF EXISTS care_bridge."users" CASCADE;
 
 -- 2. Core Tables
 CREATE TABLE "users" (

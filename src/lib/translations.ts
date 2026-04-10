@@ -1,3 +1,5 @@
+export type Lang = 'en';
+
 export const translations = {
   // Common
   disclaimer: 'This app is not a medical diagnosis or treatment tool. Always consult a healthcare professional for health-related decisions.',
@@ -123,6 +125,7 @@ export const translations = {
   packetHistory: 'Past Packets',
   packetView: 'View',
   packetCheckinUnit: 'check-ins',
+  scheduleTitle: 'Schedule',
 
   // Exercise
   exerciseFavorites: 'Favorites',

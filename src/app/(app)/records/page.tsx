@@ -484,6 +484,7 @@ function MealTab({ from, to }: { from: string; to: string }) {
   const [collapsedComments, setCollapsedComments] = useState<Set<number>>(new Set());
   const [dailySummary, setDailySummary] = useState<string | null>(null);
   const [dailySummaryOpen, setDailySummaryOpen] = useState(true);
+  const [showTipsModal, setShowTipsModal] = useState(false);
 
   const { data: logs = [] } = useQuery<MealLog[]>({
     queryKey: ['meallogs', today],
@@ -804,9 +805,19 @@ function MealTab({ from, to }: { from: string; to: string }) {
         )}
       </div>
 
+      {/* Meal Tips Button */}
+      <div className="mt-4">
+        <button
+          onClick={() => setShowTipsModal(true)}
+          className="w-full py-3.5 bg-emerald-50 hover:bg-emerald-100 text-emerald-700 border border-emerald-100 rounded-2xl text-xs font-semibold flex items-center justify-center gap-2 shadow-sm transition-all active:scale-[0.98]"
+        >
+          🥗 Dietary Tips for Cancer Prevention
+        </button>
+      </div>
+
       {/* Daily Summary Analysis */}
       {logsWithMenu.length >= 2 && (
-        <div className="mt-4">
+        <div className="mt-3">
           <button
             onClick={() => dailyAnalyzeMutation.mutate()}
             disabled={dailyAnalyzeMutation.isPending}
@@ -830,6 +841,83 @@ function MealTab({ from, to }: { from: string; to: string }) {
               )}
             </div>
           )}
+        </div>
+      )}
+
+      {/* Meal Tips Modal */}
+      {showTipsModal && (
+        <div className="fixed inset-0 bg-black/50 z-50 flex items-center justify-center p-4">
+          <div className="bg-white w-full max-w-sm rounded-3xl max-h-[80vh] flex flex-col shadow-2xl overflow-hidden">
+            {/* Modal Header */}
+            <div className="p-5 border-b border-gray-100 flex items-center justify-between bg-emerald-50/50">
+              <h3 className="font-bold text-gray-800 text-sm flex items-center gap-1.5">
+                🥗 Dietary Guidelines for Cancer Prevention
+              </h3>
+              <button
+                onClick={() => setShowTipsModal(false)}
+                className="text-gray-400 hover:text-gray-600 text-sm font-bold p-1"
+              >
+                ✕
+              </button>
+            </div>
+            {/* Modal Body */}
+            <div className="flex-1 p-5 overflow-y-auto space-y-3 text-xs text-gray-700 leading-relaxed">
+              <div className="bg-emerald-50/30 text-emerald-800 border border-emerald-100/50 rounded-xl p-3 font-medium">
+                💡 10 essential dietary guidelines to prevent cancer recurrence and restore optimal nutrition.
+              </div>
+              <ol className="space-y-2.5">
+                <li className="flex gap-2">
+                  <span className="font-bold text-emerald-600">1.</span>
+                  <span>Maintain a healthy body weight.</span>
+                </li>
+                <li className="flex gap-2">
+                  <span className="font-bold text-emerald-600">2.</span>
+                  <span>Consume a variety of foods to ensure balanced nutrition.</span>
+                </li>
+                <li className="flex gap-2">
+                  <span className="font-bold text-emerald-600">3.</span>
+                  <span>Minimize intake of greasy, processed, sweet, and burnt foods.</span>
+                </li>
+                <li className="flex gap-2">
+                  <span className="font-bold text-emerald-600">4.</span>
+                  <span>Reduce consumption of red meat and processed meats (such as ham and sausage).</span>
+                </li>
+                <li className="flex gap-2">
+                  <span className="font-bold text-emerald-600">5.</span>
+                  <span>Avoid direct grilling when cooking meat, and remove visible fat before eating.</span>
+                </li>
+                <li className="flex gap-2">
+                  <span className="font-bold text-emerald-600">6.</span>
+                  <span>Consume sufficient amounts of whole grains and vegetables.</span>
+                </li>
+                <li className="flex gap-2">
+                  <span className="font-bold text-emerald-600">7.</span>
+                  <span>Eat fresh fruit at least once a day.</span>
+                </li>
+                <li className="flex gap-2">
+                  <span className="font-bold text-emerald-600">8.</span>
+                  <span>Avoid salty foods and maintain a low-sodium diet.</span>
+                </li>
+                <li className="flex gap-2">
+                  <span className="font-bold text-emerald-600">9.</span>
+                  <span>Consume low-fat dairy products once a day.</span>
+                </li>
+                <li className="flex gap-2">
+                  <span className="font-bold text-emerald-600">10.</span>
+                  <span>Avoid drinking alcohol.<br /><span className="text-[10px] text-rose-500 font-medium">(Breast cancer patients must completely abstain from alcohol.)</span></span>
+                </li>
+              </ol>
+            </div>
+            {/* Modal Footer */}
+            <div className="p-4 border-t border-gray-100 bg-gray-50 flex">
+              <button
+                onClick={() => setShowTipsModal(false)}
+                className="flex-1 py-3 bg-emerald-600 hover:bg-emerald-700 text-white rounded-xl font-semibold shadow transition-colors text-xs"
+              >
+                Confirm (Close)
+              </button>
+            </div>
+          </div>
         </div>
       )}
     </div>

@@ -12,6 +12,7 @@ export default function Navbar() {
     { href: '/dashboard', label: t('navHome'), icon: '🏠' },
     { href: '/checkin', label: t('navCheckin'), icon: '✏️' },
     { href: '/records', label: t('navRecords'), icon: '📋' },
+    { href: '/community', label: t('navCommunity'), icon: '💬' },
     { href: '/exercise', label: t('navExercise'), icon: '🤸' },
     { href: '/caregiver', label: t('navCaregiver'), icon: '💜' },
     { href: '/settings', label: t('navSettings'), icon: '⚙️' },
@@ -26,12 +27,14 @@ export default function Navbar() {
             <Link
               key={item.href}
               href={item.href}
-              className={`flex-1 flex flex-col items-center py-3 text-xs transition-colors ${
+              className={`flex-1 flex flex-col items-center py-2.5 text-[10px] sm:text-xs transition-colors ${
                 isActive ? 'text-blue-600' : 'text-gray-400 hover:text-gray-600'
               }`}
             >
-              <span className="text-xl mb-0.5">{item.icon}</span>
-              <span className={isActive ? 'font-medium' : ''}>{item.label}</span>
+              <span className="text-lg sm:text-xl mb-0.5">{item.icon}</span>
+              <span className={`truncate max-w-[56px] text-center ${isActive ? 'font-medium' : ''}`}>
+                {item.label}
+              </span>
             </Link>
           );
         })}

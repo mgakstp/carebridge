@@ -219,6 +219,88 @@ export const translations = {
   settingsDeleteConfirmMsg: 'All records (check-ins, packets, exercise logs) will be permanently deleted. Continue?',
   settingsDeleting: 'Deleting...',
   settingsDisclaimerFull: 'This app is not a medical diagnosis tool. It helps organize records and communicate with healthcare providers. Do not enter real names, exact diagnoses, or hospital names.',
+
+  // Community
+  navCommunity: 'Community',
+  communityTitle: 'Community Board',
+  communityNewPost: 'Write Post',
+  communityEditPost: 'Edit Post',
+  communityNoPosts: 'No posts yet.',
+  communityCommentPlaceholder: 'Write a comment...',
+  communityPostTitlePlaceholder: 'Title',
+  communityPostContentPlaceholder: 'Share your experience or ask questions...',
+  communityCaregiverOf: 'Guardian of {nickname}',
+  communitySavePost: 'Save Post',
+  communitySaveComment: 'Save Comment',
+  communityWriteComment: 'Post Comment',
+  communityDeletePostConfirm: 'Delete this post?',
+  communityDeleteCommentConfirm: 'Delete this comment?',
+  communityEdit: 'Edit',
+  communityDelete: 'Delete',
+  communityPinPost: 'Pin to top (Notice)',
+  communityNoticeBadge: 'Notice',
+
+  // Check-in Tips
+  checkinTipTitle: 'Tips for Your Health Journey',
+  checkinTip1: 'Solve your current problems in the same way you have resolved issues and overcome crises in the past. Find your own helpful methods. Look for ways that have worked before, but if you find they are no longer effective, quickly look for other coping strategies.',
+  checkinTip2: 'When it comes to cancer, only worry about one day at a time. Do not exhaust yourself by worrying too much about the future in advance. Reducing the time you spend worrying will help you focus more on your daily life.',
+  checkinTip3: 'If it is helpful, make use of support from those around you or join a self-help group.',
+  checkinTip4: 'Build a relationship of mutual respect and trust with your primary care physician. In treatment, you are a partner with your medical team. Discuss what side effects you should anticipate and prepare for.',
+  checkinTip5: 'Keep a meticulous record of your treatments, tests, X-rays, symptoms, side effects, medications, and overall medical condition in a notebook. You know your condition better than anyone else.',
+
+  // Caregiver Problems Categories
+  caregiverProblemCatPractical: 'Practical Problems',
+  caregiverProblemCatFamily: 'Social/Family Problems',
+  caregiverProblemCatInfo: 'Information Problems',
+  caregiverProblemCatEmotional: 'Emotional Problems',
+  caregiverProblemCatSpiritual: 'Spiritual Problems',
+  caregiverProblemCatPhysical: 'Physical Problems',
+
+  // Practical Items
+  caregiverProblemPractical1: 'Work / School',
+  caregiverProblemPractical2: 'Accompanying to medical appointments',
+  caregiverProblemPractical3: 'Housing',
+  caregiverProblemPractical4: 'Too many chores (daily tasks)',
+  caregiverProblemPractical5: 'Transportation / Parking / Driving',
+  caregiverProblemPractical6: 'Financial difficulties',
+
+  // Family Items
+  caregiverProblemFamily1: 'Caregiving burden',
+  caregiverProblemFamily2: 'Worrying about family',
+  caregiverProblemFamily3: 'Worrying about the patient',
+  caregiverProblemFamily4: 'No one to share roles or discuss with',
+  caregiverProblemFamily5: 'Disconnection from social activities',
+  caregiverProblemFamily6: 'No time for leisure activities',
+
+  // Info Items
+  caregiverProblemInfo1: "Difficulty understanding the patient's illness",
+  caregiverProblemInfo2: 'Communication with medical staff',
+  caregiverProblemInfo3: 'Making decisions about patient treatment',
+  caregiverProblemInfo4: 'Available resources',
+  caregiverProblemInfo5: 'Advance care planning (Advance directives)',
+
+  // Emotional Items
+  caregiverProblemEmotional1: 'Fear / Worry',
+  caregiverProblemEmotional2: 'Feeling of helplessness',
+  caregiverProblemEmotional3: 'Sadness',
+  caregiverProblemEmotional4: 'Anger / Frustration',
+  caregiverProblemEmotional5: 'Intimacy / Sexual life',
+  caregiverProblemEmotional6: 'Loss of interest in daily life',
+  caregiverProblemEmotional7: "Difficulty adapting or coping with the patient's illness",
+
+  // Spiritual Items
+  caregiverProblemSpiritual1: 'Loss of meaning or purpose in life',
+  caregiverProblemSpiritual2: 'Loss of faith',
+
+  // Physical Items
+  caregiverProblemPhysical1: 'Fatigue',
+  caregiverProblemPhysical2: 'Difficulty concentrating',
+  caregiverProblemPhysical3: 'Difficulty remembering',
+  caregiverProblemPhysical4: 'Headache',
+  caregiverProblemPhysical5: 'Insomnia',
+  caregiverProblemPhysical6: 'Loss of appetite',
+  caregiverProblemPhysical7: 'Depression',
+  caregiverProblemPhysical8: 'Anxiety',
 } as const;
 
 export type TranslationKey = keyof typeof translations;

@@ -12,6 +12,8 @@ ALTER DEFAULT PRIVILEGES IN SCHEMA care_bridge
 SET search_path TO care_bridge;
 
 -- 1. Reset Tables (CASCADE to handle foreign keys)
+DROP TABLE IF EXISTS care_bridge."Comment" CASCADE;
+DROP TABLE IF EXISTS care_bridge."Post" CASCADE;
 DROP TABLE IF EXISTS care_bridge."CaregiverMood" CASCADE;
 DROP TABLE IF EXISTS care_bridge."MealLog" CASCADE;
 DROP TABLE IF EXISTS care_bridge."MedLog" CASCADE;
@@ -155,7 +157,29 @@ CREATE TABLE "CaregiverMood" (
   mood int NOT NULL,
   stress int NOT NULL,
   note text,
+  "problems" jsonb,
   "createdAt" timestamptz NOT NULL DEFAULT now()
+);
+
+CREATE TABLE "Post" (
+  id bigint PRIMARY KEY GENERATED ALWAYS AS IDENTITY,
+  "userId" uuid NOT NULL REFERENCES "users"(id) ON DELETE CASCADE,
+  "patientId" bigint NOT NULL REFERENCES "Patient"(id) ON DELETE CASCADE,
+  title text NOT NULL,
+  content text NOT NULL,
+  "isPinned" boolean NOT NULL DEFAULT false,
+  "createdAt" timestamptz NOT NULL DEFAULT now(),
+  "updatedAt" timestamptz NOT NULL DEFAULT now()
+);
+
+CREATE TABLE "Comment" (
+  id bigint PRIMARY KEY GENERATED ALWAYS AS IDENTITY,
+  "postId" bigint NOT NULL REFERENCES "Post"(id) ON DELETE CASCADE,
+  "userId" uuid NOT NULL REFERENCES "users"(id) ON DELETE CASCADE,
+  "patientId" bigint NOT NULL REFERENCES "Patient"(id) ON DELETE CASCADE,
+  content text NOT NULL,
+  "createdAt" timestamptz NOT NULL DEFAULT now(),
+  "updatedAt" timestamptz NOT NULL DEFAULT now()
 );
 
 -- 4. Seed Exercises (20): 10 Stretch + 10 Strength
@@ -290,7 +314,12 @@ DECLARE
   v_pat_id bigint;
 BEGIN
   SELECT id INTO v_user_id FROM "users" ORDER BY "createdAt" DESC LIMIT 1;
-  IF v_user_id IS NULL THEN RETURN; END IF;
+  IF v_user_id IS NULL THEN
+    INSERT INTO "users" (id, name, email, "createdAt")
+    VALUES ('00000000-0000-0000-0000-000000000000', 'Test User', 'test@example.com', now())
+    ON CONFLICT (email) DO UPDATE SET name = EXCLUDED.name
+    RETURNING id INTO v_user_id;
+  END IF;
 
   -- Patient
   v_pat_id := (SELECT id FROM "Patient" WHERE "userId" = v_user_id AND nickname = 'Mom' LIMIT 1);

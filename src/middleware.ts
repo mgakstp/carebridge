@@ -11,6 +11,7 @@ export const config = {
     '/mypage/:path*',
     '/records/:path*',
     '/caregiver/:path*',
+    '/community/:path*',
     '/onboarding',
   ],
 };

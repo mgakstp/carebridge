@@ -40,7 +40,12 @@ export async function POST(req: NextRequest) {
   if (existing) {
     const { data: updated } = await supabase
       .from('CaregiverMood')
-      .update({ mood: body.mood, stress: body.stress, note: body.note ?? null })
+      .update({
+        mood: body.mood,
+        stress: body.stress,
+        note: body.note ?? null,
+        problems: body.problems ?? null,
+      })
       .eq('id', existing.id)
       .select()
       .single();
@@ -55,6 +60,7 @@ export async function POST(req: NextRequest) {
       mood: body.mood,
       stress: body.stress,
       note: body.note ?? null,
+      problems: body.problems ?? null,
     })
     .select()
     .single();

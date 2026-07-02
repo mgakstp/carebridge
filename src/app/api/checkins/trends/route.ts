@@ -15,14 +15,14 @@ export async function GET(req: NextRequest) {
   const since = new Date();
   since.setDate(since.getDate() - days);
 
-  const { data: checkins = [] } = await supabase
+  const { data: checkins } = await supabase
     .from('CheckIn')
     .select('checkinDate, condition, painLevel, sleepHours, symptomText')
     .eq('patientId', patient.id)
     .gte('checkinDate', since.toISOString().split('T')[0])
     .order('checkinDate', { ascending: true });
 
-  const trends = checkins.map((c) => ({
+  const trends = (checkins ?? []).map((c) => ({
     date: (c.checkinDate as string).slice(5), // MM-DD
     condition: c.condition,
     painLevel: c.painLevel,

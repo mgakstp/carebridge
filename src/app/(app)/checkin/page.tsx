@@ -82,7 +82,6 @@ export default function CheckInPage() {
         setShowRedFlag(true);
       } else {
         setShowDone(true);
-        setTimeout(() => router.push('/exercise'), 1500);
       }
     },
   });
@@ -92,11 +91,45 @@ export default function CheckInPage() {
   }
 
   if (showDone) {
+    const tips = [
+      { id: 1, icon: '💡', text: t('checkinTip1') },
+      { id: 2, icon: '📅', text: t('checkinTip2') },
+      { id: 3, icon: '👥', text: t('checkinTip3') },
+      { id: 4, icon: '🤝', text: t('checkinTip4') },
+      { id: 5, icon: '📝', text: t('checkinTip5') },
+    ];
+
     return (
-      <div className="min-h-screen bg-gray-50 flex flex-col items-center justify-center gap-4">
-        <div className="text-6xl">✅</div>
-        <p className="text-xl font-bold text-gray-800">{t('checkinDone')}</p>
-        <p className="text-sm text-gray-500">Redirecting to exercise recommendations...</p>
+      <div className="min-h-screen bg-gray-50 px-4 py-8 flex flex-col pb-16">
+        <div className="flex flex-col items-center text-center mb-6 shrink-0">
+          <div className="text-5xl mb-2">✅</div>
+          <h1 className="text-xl font-bold text-gray-900">{t('checkinDone') || 'Check-in Complete'}</h1>
+          <p className="text-xs text-gray-400 mt-1">Here are some tips for your journey today</p>
+        </div>
+
+        <div className="flex-1 space-y-4 pr-1 mb-6">
+          <div className="bg-blue-600/5 text-blue-800 border border-blue-100 rounded-2xl p-4 mb-2">
+            <h2 className="font-bold text-sm text-blue-900 flex items-center gap-2">
+              ✨ {t('checkinTipTitle') || 'Tips for Your Health Journey'}
+            </h2>
+          </div>
+
+          {tips.map((tip) => (
+            <div key={tip.id} className="bg-white rounded-2xl p-4 border border-gray-100 shadow-sm flex gap-4 items-start hover:border-blue-100 hover:shadow transition-all duration-300">
+              <span className="text-2xl p-2 bg-blue-50/50 rounded-xl shrink-0">{tip.icon}</span>
+              <p className="text-gray-700 text-sm leading-relaxed whitespace-pre-wrap">{tip.text}</p>
+            </div>
+          ))}
+        </div>
+
+        <div className="w-full pt-2">
+          <button
+            onClick={() => router.push('/exercise')}
+            className="w-full py-4 bg-blue-600 hover:bg-blue-700 text-white rounded-2xl font-semibold shadow-md hover:shadow-lg transition-all duration-300 flex items-center justify-center gap-2"
+          >
+            {t('confirm') || 'Confirm'} →
+          </button>
+        </div>
       </div>
     );
   }

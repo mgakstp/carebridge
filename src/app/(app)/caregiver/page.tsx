@@ -283,10 +283,10 @@ export default function CaregiverPage() {
                     className={`flex-1 py-3 rounded-2xl text-xs font-semibold transition-all ${
                       stress === v
                         ? v <= 2
-                          ? 'bg-red-500 text-white shadow'
+                          ? 'bg-emerald-500 text-white shadow'
                           : v === 3
                           ? 'bg-amber-400 text-white shadow'
-                          : 'bg-emerald-500 text-white shadow'
+                          : 'bg-red-500 text-white shadow'
                         : 'bg-gray-100 text-gray-500 hover:bg-gray-200'
                     }`}
                   >

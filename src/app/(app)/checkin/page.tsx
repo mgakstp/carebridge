@@ -266,12 +266,12 @@ export default function CheckInPage() {
               <div className="bg-white rounded-2xl p-4 border border-gray-200">
                 <div className="text-center mb-3">
                   <span className="text-4xl font-bold text-blue-600">{form.sleepHours}</span>
-                  <span className="text-lg text-gray-400 ml-1">{t('exerciseDuration')}</span>
+                  <span className="text-lg text-gray-400 ml-1">{t('hours') || 'hours'}</span>
                 </div>
                 <input
                   type="range"
                   min={0}
-                  max={12}
+                  max={24}
                   step={0.5}
                   value={form.sleepHours}
                   onChange={(e) =>

@@ -85,7 +85,6 @@ export default function OnboardingPage() {
             </label>
             <input
               type="text"
-              placeholder="e.g. Mom, Dad, Grandma"
               value={form.nickname}
               onChange={(e) => setForm((p) => ({ ...p, nickname: e.target.value }))}
               className="w-full border border-gray-300 rounded-xl p-3 focus:outline-none focus:ring-2 focus:ring-blue-500 shadow-sm"

@@ -37,6 +37,42 @@ interface Comment {
   };
 }
 
+function renderMarkdown(text: string) {
+  if (!text) return '';
+  
+  const escaped = text
+    .replace(/&/g, '&amp;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;');
+
+  let html = escaped
+    .replace(/^\s*#\s+(.*)$/gm, '<h1 class="text-xl font-extrabold text-gray-900 mt-5 mb-2.5">$1</h1>')
+    .replace(/^\s*##\s+(.*)$/gm, '<h2 class="text-lg font-bold text-gray-800 mt-4 mb-2">$1</h2>')
+    .replace(/^\s*###\s+(.*)$/gm, '<h3 class="text-base font-semibold text-gray-700 mt-3.5 mb-1.5">$1</h3>');
+
+  html = html.replace(/^\s*&gt;\s+(.*)$/gm, '<blockquote class="border-l-4 border-amber-500 pl-3 py-1 my-2 bg-amber-50/50 text-gray-600 font-medium italic text-xs">$1</blockquote>');
+
+  html = html.replace(/\*\*(.*?)\*\*/g, '<strong class="font-bold text-gray-900">$1</strong>');
+
+  html = html.replace(/^\s*\*\s+(.*)$/gm, '<li class="ml-5 list-disc text-gray-700 my-1">$1</li>');
+
+  html = html.replace(/^\s*---\s*$/gm, '<hr class="my-5 border-gray-100" />');
+
+  const lines = html.split('\n');
+  const processed = lines.map((line) => {
+    const trimmed = line.trim();
+    if (trimmed.startsWith('<h') || trimmed.startsWith('<block') || trimmed.startsWith('<li') || trimmed.startsWith('<hr')) {
+      return line;
+    }
+    if (trimmed === '') {
+      return '<div class="h-2"></div>';
+    }
+    return `<p class="leading-relaxed text-gray-700 text-sm my-1">${line}</p>`;
+  });
+
+  return processed.join('\n');
+}
+
 export default function PostDetailPage({ params }: { params: Promise<{ id: string }> }) {
   const { id } = use(params);
   const t = useT();
@@ -226,9 +262,10 @@ export default function PostDetailPage({ params }: { params: Promise<{ id: strin
           )}
         </div>
 
-        <p className="text-gray-700 text-sm leading-relaxed whitespace-pre-wrap mb-6">
-          {post.content}
-        </p>
+        <div 
+          className="text-gray-700 text-sm leading-relaxed mb-6 space-y-1"
+          dangerouslySetInnerHTML={{ __html: renderMarkdown(post.content) }}
+        />
 
         <div className="flex justify-between items-center text-xs text-gray-400 border-t border-gray-50 pt-4">
           <span className="font-medium text-gray-500">{postAuthorLabel}</span>

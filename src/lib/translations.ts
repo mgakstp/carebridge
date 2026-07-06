@@ -14,6 +14,7 @@ export const translations = {
   saving: 'Saving...',
   viewAll: 'View All',
   confirm: 'Got it',
+  hours: 'hrs',
 
   // Navigation
   navHome: 'Home',
@@ -23,7 +24,7 @@ export const translations = {
   navMyPage: 'My',
   navRecords: 'Records',
   navSettings: 'Settings',
-  navCaregiver: 'My Care',
+  navCaregiver: 'Self Care',
 
   // Login
   loginTitle: 'CareBridge',
@@ -190,11 +191,11 @@ export const translations = {
   caregiverMood3: 'So-so',
   caregiverMood4: 'Okay',
   caregiverMood5: 'Good',
-  caregiverStress1: 'Very high',
-  caregiverStress2: 'High',
+  caregiverStress1: 'Very low',
+  caregiverStress2: 'Low',
   caregiverStress3: 'Moderate',
-  caregiverStress4: 'Low',
-  caregiverStress5: 'Very low',
+  caregiverStress4: 'High',
+  caregiverStress5: 'Very high',
   caregiverCheck1: 'Did you eat properly today?',
   caregiverCheck2: 'Did you take at least 30 minutes for yourself?',
   caregiverCheck3: 'Did you get enough sleep?',

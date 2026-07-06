@@ -8,6 +8,7 @@ export const CANCER_TYPES = [
   'Lung Cancer',
   'Pancreatic Cancer',
   'Prostate Cancer',
+  'Other',
 ] as const;
 
 export type CancerType = (typeof CANCER_TYPES)[number];

@@ -1,5 +1,6 @@
 'use client';
 
+import { useState } from 'react';
 import Link from 'next/link';
 import { useQuery } from '@tanstack/react-query';
 import axios from 'axios';
@@ -26,7 +27,7 @@ interface Post {
 function stripMarkdown(text: string): string {
   if (!text) return '';
   return text
-    .replace(/#+\s+/g, '') // Remove headers (#)
+    .replace(/^#+.*$/gm, '') // Remove markdown header lines entirely
     .replace(/\*\*([^*]+)\*\*/g, '$1') // Remove bold
     .replace(/^\s*[*+-]\s+/gm, '') // Remove list bullets
     .replace(/^\s*&gt;\s+/gm, '') // Remove blockquote markers
@@ -38,6 +39,8 @@ function stripMarkdown(text: string): string {
 
 export default function CommunityPage() {
   const t = useT();
+  const [currentPage, setCurrentPage] = useState(1);
+  const postsPerPage = 6;
 
   const { data: posts = [], isLoading } = useQuery<Post[]>({
     queryKey: ['community-posts'],
@@ -53,86 +56,135 @@ export default function CommunityPage() {
     }
   };
 
+  // Pagination calculations
+  const totalPages = Math.max(1, Math.ceil(posts.length / postsPerPage));
+  const currentPostIndex = (currentPage - 1) * postsPerPage;
+  const displayedPosts = posts.slice(currentPostIndex, currentPostIndex + postsPerPage);
+
+  const handlePageChange = (page: number) => {
+    setCurrentPage(page);
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+  };
+
   return (
-    <div className="relative min-h-[calc(100vh-140px)] px-4 pb-16">
-      <div className="flex justify-between items-center">
+    <div className="relative min-h-[calc(100vh-140px)] px-4 pb-20">
+      <div className="flex justify-between items-center mb-2">
         <PageHeader title={t('communityTitle') || 'Community'} />
         <Link
           href="/community/new"
-          className="bg-blue-600 hover:bg-blue-700 text-white font-medium text-sm px-4 py-2 rounded-full shadow-sm transition-all"
+          className="bg-blue-600 hover:bg-blue-700 text-white font-semibold text-xs px-4 py-2.5 rounded-full shadow-sm hover:shadow transition-all duration-200"
         >
           + {t('communityNewPost') || 'Write'}
         </Link>
       </div>
 
       {isLoading ? (
-        <div className="flex flex-col items-center justify-center py-24">
-          <div className="w-8 h-8 border-4 border-blue-500 border-t-transparent rounded-full animate-spin"></div>
-          <p className="mt-4 text-sm text-gray-400 font-medium">{t('loading') || 'Loading...'}</p>
+        <div className="flex flex-col items-center justify-center py-32">
+          <div className="w-9 h-9 border-4 border-blue-500 border-t-transparent rounded-full animate-spin"></div>
+          <p className="mt-4 text-xs text-gray-400 font-semibold tracking-wide">{t('loading') || 'Loading...'}</p>
         </div>
       ) : posts.length === 0 ? (
-        <div className="flex flex-col items-center justify-center py-20 text-center bg-white rounded-3xl p-8 border border-gray-100 shadow-sm mt-4">
+        <div className="flex flex-col items-center justify-center py-24 text-center bg-white rounded-3xl p-8 border border-gray-100 shadow-sm mt-4">
           <span className="text-4xl mb-4">💬</span>
-          <h3 className="text-gray-900 font-semibold mb-1">{t('communityNoPosts') || 'No posts yet.'}</h3>
-          <p className="text-gray-400 text-sm max-w-[240px]">
+          <h3 className="text-gray-900 font-bold text-base mb-1.5">{t('communityNoPosts') || 'No posts yet.'}</h3>
+          <p className="text-gray-400 text-xs max-w-[240px] leading-relaxed">
             {t('communityPostContentPlaceholder') || 'Share your experience or ask questions...'}
           </p>
           <Link
             href="/community/new"
-            className="mt-6 inline-block bg-blue-50 hover:bg-blue-100 text-blue-600 font-semibold text-sm px-5 py-2.5 rounded-full transition-all"
+            className="mt-6 inline-block bg-blue-50 hover:bg-blue-100 text-blue-600 font-bold text-xs px-6 py-3 rounded-full transition-all duration-200"
           >
             {t('communityNewPost') || 'Write Post'}
           </Link>
         </div>
       ) : (
-        <div className="mt-4 space-y-4">
-          {posts.map((post) => {
-            const commentsCount = post.Comment?.length ?? 0;
-            const isPinned = !!post.isPinned;
-            const authorLabel = isPinned
-              ? (t('communityAdmin') || 'Administrator')
-              : (t('communityCaregiverOf') || 'Guardian of {nickname}').replace('{nickname}', post.Patient?.nickname || 'Patient');
+        <>
+          <div className="mt-2 space-y-4">
+            {displayedPosts.map((post) => {
+              const commentsCount = post.Comment?.length ?? 0;
+              const isPinned = !!post.isPinned;
+              const authorLabel = isPinned
+                ? (t('communityAdmin') || 'Administrator')
+                : (t('communityCaregiverOf') || 'Guardian of {nickname}').replace('{nickname}', post.Patient?.nickname || 'Patient');
 
-            return (
-              <Link
-                key={post.id}
-                href={`/community/${post.id}`}
-                className={`block rounded-2xl p-5 border hover:shadow-md transition-all shadow-sm group ${
-                  isPinned
-                    ? 'bg-blue-50/30 border-blue-100 hover:border-blue-200'
-                    : 'bg-white border-gray-100 hover:border-blue-100'
-                }`}
-              >
-                <div className="flex justify-between items-start gap-4 mb-2.5">
-                  <div className="flex items-center gap-2 min-w-0">
-                    {isPinned && (
-                      <span className="bg-blue-600 text-white text-[10px] font-bold px-2 py-0.5 rounded-full shrink-0">
-                        📌 {t('communityNoticeBadge') || 'Notice'}
+              const cleanedTitle = post.title.replace(/^\[Notice\]\s*/i, '');
+
+              return (
+                <Link
+                  key={post.id}
+                  href={`/community/${post.id}`}
+                  className={`block rounded-2xl p-5 border hover:shadow-md transition-all shadow-sm group ${
+                    isPinned
+                      ? 'bg-blue-50/30 border-blue-100 hover:border-blue-200'
+                      : 'bg-white border-gray-100 hover:border-blue-100'
+                  }`}
+                >
+                  <div className="flex justify-between items-start gap-4 mb-2.5">
+                    <div className="flex items-center gap-2 min-w-0">
+                      {isPinned && (
+                        <span className="bg-blue-600 text-white text-[10px] font-bold px-2 py-0.5 rounded-full shrink-0">
+                          📌 {t('communityNoticeBadge') || 'Notice'}
+                        </span>
+                      )}
+                      <h2 className="text-base font-bold text-gray-900 group-hover:text-blue-600 transition-colors line-clamp-1">
+                        {cleanedTitle}
+                      </h2>
+                    </div>
+                    {commentsCount > 0 && (
+                      <span className="bg-blue-50 text-blue-600 text-xs font-semibold px-2 py-0.5 rounded-full shrink-0">
+                        💬 {commentsCount}
                       </span>
                     )}
-                    <h2 className="text-base font-bold text-gray-900 group-hover:text-blue-600 transition-colors line-clamp-1">
-                      {post.title}
-                    </h2>
                   </div>
-                  {commentsCount > 0 && (
-                    <span className="bg-blue-50 text-blue-600 text-xs font-semibold px-2 py-0.5 rounded-full shrink-0">
-                      💬 {commentsCount}
-                    </span>
-                  )}
-                </div>
-                
-                <p className="text-gray-600 text-sm line-clamp-2 mb-4 leading-relaxed whitespace-normal">
-                  {stripMarkdown(post.content)}
-                </p>
+                  
+                  <p className="text-gray-600 text-sm line-clamp-2 mb-4 leading-relaxed whitespace-normal">
+                    {stripMarkdown(post.content)}
+                  </p>
 
-                <div className="flex items-center justify-between border-t border-gray-50 pt-3 text-xs text-gray-400">
-                  <span className="font-medium text-gray-500">{authorLabel}</span>
-                  {!isPinned && <span>{getRelativeTime(post.createdAt)}</span>}
-                </div>
-              </Link>
-            );
-          })}
-        </div>
+                  <div className="flex items-center justify-between border-t border-gray-50 pt-3 text-xs text-gray-400">
+                    <span className="font-medium text-gray-500">{authorLabel}</span>
+                    {!isPinned && <span>{getRelativeTime(post.createdAt)}</span>}
+                  </div>
+                </Link>
+              );
+            })}
+          </div>
+
+          {/* Pagination controls */}
+          {totalPages > 1 && (
+            <div className="flex items-center justify-center gap-1.5 mt-8">
+              <button
+                onClick={() => handlePageChange(currentPage - 1)}
+                disabled={currentPage === 1}
+                className="px-3 py-1.5 rounded-lg border border-gray-200 text-gray-500 text-xs font-semibold hover:bg-gray-50 disabled:opacity-50 disabled:hover:bg-transparent transition-all"
+              >
+                {t('prev') || 'Prev'}
+              </button>
+
+              {Array.from({ length: totalPages }, (_, i) => i + 1).map((page) => (
+                <button
+                  key={page}
+                  onClick={() => handlePageChange(page)}
+                  className={`w-8 h-8 rounded-lg text-xs font-bold transition-all ${
+                    currentPage === page
+                      ? 'bg-blue-600 text-white shadow-sm'
+                      : 'border border-gray-200 text-gray-500 hover:bg-gray-50'
+                  }`}
+                >
+                  {page}
+                </button>
+              ))}
+
+              <button
+                onClick={() => handlePageChange(currentPage + 1)}
+                disabled={currentPage === totalPages}
+                className="px-3 py-1.5 rounded-lg border border-gray-200 text-gray-500 text-xs font-semibold hover:bg-gray-50 disabled:opacity-50 disabled:hover:bg-transparent transition-all"
+              >
+                {t('next') || 'Next'}
+              </button>
+            </div>
+          )}
+        </>
       )}
     </div>
   );

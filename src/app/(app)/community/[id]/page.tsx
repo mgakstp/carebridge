@@ -243,7 +243,7 @@ export default function PostDetailPage({ params }: { params: Promise<{ id: strin
           </div>
         )}
         <div className="flex justify-between items-start gap-4 mb-4">
-          <h1 className="text-lg font-bold text-gray-900 leading-snug">{post.title}</h1>
+          <h1 className="text-lg font-bold text-gray-900 leading-snug">{post.title.replace(/^\[Notice\]\s*/i, '')}</h1>
           {isPostAuthor && (
             <div className="flex items-center gap-2 shrink-0">
               <button

@@ -162,7 +162,7 @@ export const translations = {
   exerciseDeleteConfirm: 'Delete this exercise?',
   exerciseVideoLabel: 'Demo Video',
   exerciseVideoSelected: 'Selected - will be uploaded on save',
-  exerciseVideoClick: 'Click to select a video (under 30MB)',
+  exerciseVideoClick: 'Click to select a video (under 50MB)',
   exerciseVideoHint: 'Supports MP4, MOV, etc.',
   exerciseVideoInstruction: 'Please demonstrate so the patient can follow along well.',
   exerciseWatchVideo: 'Watch Demo Video',

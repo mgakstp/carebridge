@@ -3,8 +3,7 @@ import { getServerSession } from 'next-auth';
 import { authOptions } from '@/lib/auth';
 import { supabase } from '@/lib/supabase';
 import { z } from 'zod';
-
-const CANCER_TYPES = ['Liver Cancer', 'Thyroid Cancer', 'Colorectal Cancer', 'Stomach Cancer', 'Breast Cancer', 'Uterine Cancer', 'Lung Cancer', 'Pancreatic Cancer', 'Prostate Cancer'] as const;
+import { CANCER_TYPES } from '@/lib/constants';
 
 const createSchema = z.object({
   nickname: z.string().min(1).max(20),

@@ -12,9 +12,9 @@ export async function POST(req: NextRequest) {
     const file = formData.get('file') as File | null;
     if (!file) return NextResponse.json({ error: 'No file provided' }, { status: 400 });
 
-    // 30MB limit
-    if (file.size > 30 * 1024 * 1024) {
-      return NextResponse.json({ error: 'File too large (max 30MB)' }, { status: 400 });
+    // 50MB limit
+    if (file.size > 50 * 1024 * 1024) {
+      return NextResponse.json({ error: 'File too large (max 50MB)' }, { status: 400 });
     }
 
     const fileExt = file.name.split('.').pop();

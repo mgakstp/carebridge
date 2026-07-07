@@ -52,7 +52,7 @@ export default function CheckInPage() {
     if (patient?.treatmentStage && !treatmentStage) {
       setTreatmentStage(patient.treatmentStage);
     }
-  }, [patient]);
+  }, [patient, treatmentStage]);
 
   const today = new Date().toISOString().split('T')[0];
   const { data: todayCheckin } = useQuery({

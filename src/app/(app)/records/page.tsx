@@ -472,7 +472,7 @@ function MedTab({ from, to }: { from: string; to: string }) {
 
 const MEAL_TYPES = ['breakfast', 'lunch', 'dinner', 'snack'];
 
-function MealTab({ from, to }: { from: string; to: string }) {
+function MealTab({ from }: { from: string }) {
   const qc = useQueryClient();
   const today = format(new Date(), 'yyyy-MM-dd');
   const [adding, setAdding] = useState<string | null>(null);
@@ -924,102 +924,6 @@ function MealTab({ from, to }: { from: string; to: string }) {
   );
 }
 
-// ─── Tab: Mood ────────────────────────────────────────────────────────────────
-
-const EMOTION_EMOJI = ['', '😞', '😔', '😐', '🙂', '😊'];
-const STRESS_LABEL = ['', 'Very high', 'High', 'Moderate', 'Low', 'Very low'];
-
-function EmotionTab() {
-  const qc = useQueryClient();
-  const [mood, setMood] = useState(3);
-  const [stress, setStress] = useState(3);
-  const [note, setNote] = useState('');
-
-  const { data: existing } = useQuery({
-    queryKey: ['caregiver-moods-today'],
-    queryFn: () => axios.get('/api/caregiver/mood?days=1').then((r) => r.data[0] ?? null),
-  });
-
-  const saveMutation = useMutation({
-    mutationFn: () => axios.post('/api/caregiver/mood', { mood, stress, note }),
-    onSuccess: () => qc.invalidateQueries({ queryKey: ['caregiver-moods-today'] }),
-  });
-
-  return (
-    <div>
-      <div className="bg-purple-50 rounded-2xl p-3 mb-4 text-xs text-purple-700">
-        Record how you&apos;re feeling today. You deserve care too.
-      </div>
-
-      {existing && (
-        <div className="bg-green-50 border border-green-200 rounded-2xl p-3 mb-4 text-sm text-green-700">
-          Today&apos;s record saved {EMOTION_EMOJI[existing.mood]} — saving again will overwrite it
-        </div>
-      )}
-
-      <div className="bg-white rounded-2xl p-4 shadow-sm mb-4">
-        <p className="text-sm font-medium text-gray-700 mb-3">My Mood</p>
-        <div className="flex justify-between">
-          {[1, 2, 3, 4, 5].map((v) => (
-            <button
-              key={`caregiver-mood-${v}`}
-              onClick={() => setMood(v)}
-              className={`flex flex-col items-center gap-1 flex-1 py-2 rounded-xl transition-colors ${
-                mood === v ? 'bg-blue-50' : ''
-              }`}
-            >
-              <span className="text-2xl">{EMOTION_EMOJI[v]}</span>
-              <span className="text-xs text-gray-400">{v}</span>
-            </button>
-          ))}
-        </div>
-      </div>
-
-      <div className="bg-white rounded-2xl p-4 shadow-sm mb-4">
-        <p className="text-sm font-medium text-gray-700 mb-3">Stress Level</p>
-        <div className="flex gap-1">
-          {[1, 2, 3, 4, 5].map((v) => (
-            <button
-              key={`caregiver-stress-${v}`}
-              onClick={() => setStress(v)}
-              className={`flex-1 py-2 rounded-xl text-xs transition-colors ${
-                stress === v ? 'bg-purple-500 text-white' : 'bg-gray-100 text-gray-600'
-              }`}
-            >
-              {v}
-            </button>
-          ))}
-        </div>
-        <p className="text-xs text-center text-gray-400 mt-1">{STRESS_LABEL[stress]}</p>
-      </div>
-
-      <div className="bg-white rounded-2xl p-4 shadow-sm mb-4">
-        <p className="text-sm font-medium text-gray-700 mb-2">Note (optional)</p>
-        <textarea
-          placeholder="Write freely about how you felt today"
-          value={note}
-          onChange={(e) => setNote(e.target.value)}
-          rows={3}
-          className="w-full border border-gray-200 rounded-xl p-3 text-sm resize-none focus:outline-none focus:ring-2 focus:ring-blue-500"
-        />
-      </div>
-
-      {saveMutation.isSuccess ? (
-        <div className="bg-green-50 text-green-700 text-sm text-center py-3 rounded-xl">
-          Saved 💜
-        </div>
-      ) : (
-        <button
-          onClick={() => saveMutation.mutate()}
-          disabled={saveMutation.isPending}
-          className="w-full py-3 bg-purple-500 text-white rounded-xl font-medium disabled:opacity-50"
-        >
-          {saveMutation.isPending ? 'Saving...' : 'Save Record'}
-        </button>
-      )}
-    </div>
-  );
-}
 
 // ─── Tab: Exercise History ────────────────────────────────────────────────────
 
@@ -1182,7 +1086,7 @@ export default function RecordsPage() {
       {tab === 'exercise' && <ExerciseHistoryTab from={from} to={to} />}
       {tab === 'schedule' && <ScheduleTab from={from} to={to} />}
       {tab === 'med' && <MedTab from={from} to={to} />}
-      {tab === 'meal' && <MealTab from={from} to={to} />}
+      {tab === 'meal' && <MealTab from={from} />}
     </div>
   );
 }

@@ -371,6 +371,7 @@ function ExerciseModal({ onClose, editTarget, tr }: { onClose: () => void; editT
             {videoSource === 'upload' ? (
               <div className="relative">
                 <input
+                  key="video-file-input"
                   type="file"
                   accept="video/*"
                   onChange={(e) => setVideoFile(e.target.files?.[0] || null)}
@@ -400,8 +401,9 @@ function ExerciseModal({ onClose, editTarget, tr }: { onClose: () => void; editT
             ) : (
               <div>
                 <input
+                  key="youtube-url-input"
                   type="text"
-                  value={form.videoUrl}
+                  value={form.videoUrl ?? ''}
                   onChange={(e) => setForm((p) => ({ ...p, videoUrl: e.target.value }))}
                   placeholder="e.g. https://www.youtube.com/watch?v=... or https://youtube.com/shorts/..."
                   className="w-full border border-gray-200 rounded-xl p-3.5 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500 transition-all bg-gray-50"

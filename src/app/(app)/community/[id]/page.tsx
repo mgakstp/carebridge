@@ -215,8 +215,9 @@ export default function PostDetailPage({ params }: { params: Promise<{ id: strin
   }
 
   const isPostAuthor = session?.user?.id === post.userId;
-  const postNickname = post.Patient?.nickname || 'Patient';
-  const postAuthorLabel = (t('communityCaregiverOf') || 'Guardian of {nickname}').replace('{nickname}', postNickname);
+  const postAuthorLabel = post.isPinned
+    ? (t('communityAdmin') || 'Administrator')
+    : (t('communityCaregiverOf') || 'Guardian of {nickname}').replace('{nickname}', post.Patient?.nickname || 'Patient');
 
   return (
     <div className="px-4 pb-24">
@@ -269,7 +270,7 @@ export default function PostDetailPage({ params }: { params: Promise<{ id: strin
 
         <div className="flex justify-between items-center text-xs text-gray-400 border-t border-gray-50 pt-4">
           <span className="font-medium text-gray-500">{postAuthorLabel}</span>
-          <span>{getRelativeTime(post.createdAt)}</span>
+          {!post.isPinned && <span>{getRelativeTime(post.createdAt)}</span>}
         </div>
       </article>
 

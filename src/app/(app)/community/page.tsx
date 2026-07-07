@@ -23,6 +23,19 @@ interface Post {
   Comment?: { id: number }[];
 }
 
+function stripMarkdown(text: string): string {
+  if (!text) return '';
+  return text
+    .replace(/#+\s+/g, '') // Remove headers (#)
+    .replace(/\*\*([^*]+)\*\*/g, '$1') // Remove bold
+    .replace(/^\s*[*+-]\s+/gm, '') // Remove list bullets
+    .replace(/^\s*&gt;\s+/gm, '') // Remove blockquote markers
+    .replace(/^\s*>\s+/gm, '')
+    .replace(/---\n/g, '') // Remove horizontal rules
+    .replace(/\n+/g, ' ') // Merge newlines to spaces for a single paragraph preview
+    .trim();
+}
+
 export default function CommunityPage() {
   const t = useT();
 
@@ -74,10 +87,11 @@ export default function CommunityPage() {
       ) : (
         <div className="mt-4 space-y-4">
           {posts.map((post) => {
-            const nickname = post.Patient?.nickname || 'Patient';
-            const authorLabel = (t('communityCaregiverOf') || 'Guardian of {nickname}').replace('{nickname}', nickname);
             const commentsCount = post.Comment?.length ?? 0;
             const isPinned = !!post.isPinned;
+            const authorLabel = isPinned
+              ? (t('communityAdmin') || 'Administrator')
+              : (t('communityCaregiverOf') || 'Guardian of {nickname}').replace('{nickname}', post.Patient?.nickname || 'Patient');
 
             return (
               <Link
@@ -107,13 +121,13 @@ export default function CommunityPage() {
                   )}
                 </div>
                 
-                <p className="text-gray-600 text-sm line-clamp-2 mb-4 leading-relaxed whitespace-pre-wrap">
-                  {post.content}
+                <p className="text-gray-600 text-sm line-clamp-2 mb-4 leading-relaxed whitespace-normal">
+                  {stripMarkdown(post.content)}
                 </p>
 
                 <div className="flex items-center justify-between border-t border-gray-50 pt-3 text-xs text-gray-400">
                   <span className="font-medium text-gray-500">{authorLabel}</span>
-                  <span>{getRelativeTime(post.createdAt)}</span>
+                  {!isPinned && <span>{getRelativeTime(post.createdAt)}</span>}
                 </div>
               </Link>
             );

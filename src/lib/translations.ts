@@ -240,6 +240,7 @@ export const translations = {
   communityDelete: 'Delete',
   communityPinPost: 'Pin to top (Notice)',
   communityNoticeBadge: 'Notice',
+  communityAdmin: 'Administrator',
 
   // Check-in Tips
   checkinTipTitle: 'Tips for Your Health Journey',

@@ -22,8 +22,17 @@ async function main() {
   await client.connect();
   await client.query('SET search_path TO care_bridge');
 
-  const title = '[Notice] Dietary & Nutrition Guide During Cancer Treatment';
-  const content = `# Nutrition and Dietary Guide During Cancer Treatment
+  // Delete existing pinned posts to avoid duplicates
+  await client.query('DELETE FROM "Post" WHERE "isPinned" = true');
+  console.log('✓ Cleared old pinned posts');
+
+  const userId = '5b5424ce-c776-4c1d-b84a-199870263362'; // mkang@mica.or.kr
+  const patientId = 2; // patient 'mom'
+
+  const posts = [
+    {
+      title: '[Notice] Dietary & Nutrition Guide During Cancer Treatment',
+      content: `# Nutrition and Dietary Guide During Cancer Treatment
 
 ## 🏠 Cancer Treatment and Nutrition
 When you have cancer, your nutritional requirements increase, but side effects such as loss of appetite, indigestion, and malabsorption can easily lead to nutritional deficiencies or weight loss. In addition, treatment side effects from surgery, chemotherapy, or radiation therapy—including vomiting, diarrhea, nausea, and oral mucositis (mouth sores)—can make eating and absorbing nutrients difficult.
@@ -40,9 +49,11 @@ When you have cancer, your nutritional requirements increase, but side effects s
 Chemotherapy is not a one-time treatment; it is repeated in cycles over a long-term treatment plan. The better you maintain your nutrition, the fewer side effects you will experience, and you will be able to cope with and overcome them much more easily.
 
 > **Important Note for Patients Receiving Oxaliplatin:**
-> Patients receiving Oxaliplatin must be extremely careful. For 2 to 3 days after administration, eating cold food or drinking cold water can cause side effects such as a stinging sensation or numbness in the mouth and throat. Avoid cold foods and drinks.
-
----
+> Patients receiving Oxaliplatin must be extremely careful. For 2 to 3 days after administration, eating cold food or drinking cold water can cause side effects such as a stinging sensation or numbness in the mouth and throat. Avoid cold foods and drinks.`,
+    },
+    {
+      title: '[Notice] Managing Dietary Side Effects & FAQs',
+      content: `# Managing Dietary Side Effects During Cancer Treatment
 
 ## 🥗 Managing Dietary Side Effects (1–6)
 
@@ -104,10 +115,9 @@ Poor nutritional status or chemotherapy can lower your immune system. During thi
 ---
 
 ## ❓ FAQ: What about Folk Remedies or Alternative Therapies?
-* **Answer:** Folk remedies and alternative therapies that are not scientifically proven can cause harm to patients. Concentrated forms of folk remedies can cause diarrhea and abdominal pain, or strain the liver and kidneys, leading to severe side effects. This can delay critical treatment or cause significant economic loss. Always consult your healthcare provider before deciding on any folk remedies or alternative therapies.`;
-
-  const userId = '5b5424ce-c776-4c1d-b84a-199870263362'; // mkang@mica.or.kr
-  const patientId = 2; // patient 'mom'
+* **Answer:** Folk remedies and alternative therapies that are not scientifically proven can cause harm to patients. Concentrated forms of folk remedies can cause diarrhea and abdominal pain, or strain the liver and kidneys, leading to severe side effects. This can delay critical treatment or cause significant economic loss. Always consult your healthcare provider before deciding on any folk remedies or alternative therapies.`,
+    }
+  ];
 
   const query = `
     INSERT INTO "Post" ("userId", "patientId", title, content, "isPinned", "createdAt", "updatedAt")
@@ -115,9 +125,11 @@ Poor nutritional status or chemotherapy can lower your immune system. During thi
     RETURNING id, title, "isPinned";
   `;
 
-  const res = await client.query(query, [userId, patientId, title, content]);
-  console.log('✓ Post inserted successfully:');
-  console.table(res.rows);
+  for (const post of posts) {
+    const res = await client.query(query, [userId, patientId, post.title, post.content]);
+    console.log('✓ Post inserted successfully:');
+    console.table(res.rows);
+  }
 
   await client.end();
 }

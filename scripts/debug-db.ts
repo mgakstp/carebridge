@@ -27,7 +27,25 @@ async function main() {
   console.log('✓ Cleared old pinned posts');
 
   const userId = '5b5424ce-c776-4c1d-b84a-199870263362'; // mkang@mica.or.kr
-  const patientId = 2; // patient 'mom'
+  
+  // Find the actual active patient dynamically rather than hardcoding id = 2
+  let patientId = 2; // fallback
+  const patRes = await client.query(
+    'SELECT id FROM "Patient" WHERE "userId" = $1 AND nickname != \'a\' ORDER BY "updatedAt" DESC LIMIT 1',
+    [userId]
+  );
+  if (patRes.rows.length > 0) {
+    patientId = parseInt(patRes.rows[0].id, 10);
+  } else {
+    const fallbackRes = await client.query(
+      'SELECT id FROM "Patient" WHERE "userId" = $1 LIMIT 1',
+      [userId]
+    );
+    if (fallbackRes.rows.length > 0) {
+      patientId = parseInt(fallbackRes.rows[0].id, 10);
+    }
+  }
+  console.log(`✓ Targeting Patient ID: ${patientId} for pinned posts`);
 
   const posts = [
     {

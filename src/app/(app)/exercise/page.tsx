@@ -112,20 +112,34 @@ function ExerciseCard({
 
       {expanded && (
         <div className="px-4 pb-4 bg-gray-50/30">
-          {exercise.videoUrl && (
-            <div 
-              className="relative aspect-video bg-gray-900 rounded-xl mb-3 flex items-center justify-center overflow-hidden group cursor-pointer"
-              onClick={() => onPlayVideo(exercise.videoUrl!)}
-            >
-              <div className="absolute inset-0 bg-black/20 group-hover:bg-black/10 transition-colors" />
-              <div className="z-10 bg-white/20 backdrop-blur-md p-3 rounded-full group-hover:scale-110 transition-transform">
-                <svg className="w-6 h-6 text-white" fill="currentColor" viewBox="0 0 24 24">
-                  <path d="M8 5v14l11-7z" />
-                </svg>
+          {exercise.videoUrl && (() => {
+            const ytId = getYoutubeId(exercise.videoUrl);
+            const thumbnailUrl = ytId ? `https://img.youtube.com/vi/${ytId}/hqdefault.jpg` : null;
+            return (
+              <div 
+                className="relative aspect-video bg-gray-900 rounded-xl mb-3 flex items-center justify-center overflow-hidden group cursor-pointer"
+                onClick={() => onPlayVideo(exercise.videoUrl!)}
+              >
+                {thumbnailUrl ? (
+                  // eslint-disable-next-line @next/next/no-img-element
+                  <img 
+                    src={thumbnailUrl} 
+                    alt={exercise.name} 
+                    className="absolute inset-0 w-full h-full object-cover group-hover:scale-105 transition-transform duration-300"
+                  />
+                ) : (
+                  <div className="absolute inset-0 bg-gradient-to-br from-slate-800 to-slate-900" />
+                )}
+                <div className="absolute inset-0 bg-black/30 group-hover:bg-black/20 transition-colors" />
+                <div className="z-10 bg-white/20 backdrop-blur-md p-3 rounded-full group-hover:scale-110 transition-transform">
+                  <svg className="w-6 h-6 text-white" fill="currentColor" viewBox="0 0 24 24">
+                    <path d="M8 5v14l11-7z" />
+                  </svg>
+                </div>
+                <p className="absolute bottom-2 left-2 text-[10px] text-white font-medium bg-black/40 px-2 py-0.5 rounded-md backdrop-blur-sm">{t('exerciseWatchVideo')}</p>
               </div>
-              <p className="absolute bottom-2 left-2 text-[10px] text-white/80">{t('exerciseWatchVideo')}</p>
-            </div>
-          )}
+            );
+          })()}
           {exercise.reason && (
             <div className="bg-blue-50 border border-blue-100 rounded-xl px-3 py-2 mb-3">
               <p className="text-xs text-blue-700">💡 {tr(exercise.reason)}</p>

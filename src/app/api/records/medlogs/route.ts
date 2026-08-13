@@ -7,7 +7,8 @@ export async function GET(req: NextRequest) {
   const session = await getServerSession(authOptions);
   if (!session?.user?.id) return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
 
-  const patient = await getPatient(session.user.id);
+  const activePatientId = req.cookies.get('activePatientId')?.value;
+  const patient = await getPatient(session.user.id, activePatientId);
   if (!patient) return NextResponse.json({ error: 'No patient' }, { status: 404 });
 
   const { searchParams } = new URL(req.url);
@@ -33,7 +34,9 @@ export async function POST(req: NextRequest) {
   const session = await getServerSession(authOptions);
   if (!session?.user?.id) return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
 
-  const patient = await getPatient(session.user.id);
+  const activePatientId = req.cookies.get('activePatientId')?.value;
+  const patient = await getPatient(session.user.id, activePatientId);
+
   if (!patient) return NextResponse.json({ error: 'No patient' }, { status: 404 });
 
   const body = await req.json();

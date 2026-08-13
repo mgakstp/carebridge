@@ -13,3 +13,8 @@
 - [x] Rewrite `scripts/seed.sql` with dynamic 30-day realistic seeding (excluding Post/Comment)
 - [x] Run `npm run db:seed` to verify error-free execution
 - [x] Verify seeded database contents (CheckIn, MealLog, MedLog, Schedule, CaregiverMood, ExerciseLog, Packet)
+- [x] Add direct guest login button with specific
+- [x] Pass activePatientId cookie in API routes for records
+- [x] Ensure safe dummy data sync without deleting existing data
+
+

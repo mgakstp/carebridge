@@ -7,20 +7,19 @@ export async function GET(req: NextRequest) {
   const session = await getServerSession(authOptions);
   if (!session?.user?.id) return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
 
-  const patient = await getPatient(session.user.id);
+  const activePatientId = req.cookies.get('activePatientId')?.value;
+  const patient = await getPatient(session.user.id, activePatientId);
   if (!patient) return NextResponse.json({ error: 'No patient' }, { status: 404 });
 
   const { searchParams } = new URL(req.url);
   const from = searchParams.get('from');
   const to = searchParams.get('to');
-  const dateStr = searchParams.get('date') ?? new Date().toISOString().split('T')[0];
+  const dateStr = searchParams.get('date');
 
   let query = supabase.from('MealLog').select('*').eq('patientId', patient.id);
-  if (from && to) {
-    query = query.gte('mealDate', from).lte('mealDate', to);
-  } else {
-    query = query.eq('mealDate', dateStr);
-  }
+  if (from) query = query.gte('mealDate', from);
+  if (to) query = query.lte('mealDate', to);
+  if (!from && !to && dateStr) query = query.eq('mealDate', dateStr);
 
   const { data: logs } = await query
     .order('mealDate', { ascending: false })
@@ -33,7 +32,9 @@ export async function POST(req: NextRequest) {
   const session = await getServerSession(authOptions);
   if (!session?.user?.id) return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
 
-  const patient = await getPatient(session.user.id);
+  const activePatientId = req.cookies.get('activePatientId')?.value;
+  const patient = await getPatient(session.user.id, activePatientId);
+
   if (!patient) return NextResponse.json({ error: 'No patient' }, { status: 404 });
 
   const body = await req.json();

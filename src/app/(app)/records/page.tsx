@@ -573,7 +573,8 @@ function MealTab({ from }: { from: string }) {
       <p className="text-xs text-gray-500 font-semibold mb-2">Today · {format(new Date(), 'MMM d')}</p>
       <div className="overflow-y-auto space-y-2" style={{ height: 'calc(100dvh - 400px)' }}>
         {MEAL_TYPES.map((type) => {
-          const log = logs.find((l) => l.mealType === type);
+          const log = logs.find((l) => l.mealType?.toLowerCase() === type);
+
           const isAdding = adding === type;
           const isEditing = editing === log?.id;
           const isCommentCollapsed = log ? collapsedComments.has(log.id) : false;
@@ -786,18 +787,22 @@ function MealTab({ from }: { from: string }) {
                 <div key={date} className="mb-3">
                   <p className="text-xs text-gray-500 font-medium mb-1">{format(new Date(date), 'MMM d (EEE)')}</p>
                   <div className="space-y-1">
-                    {dayLogs.map((log) => (
-                      <div key={log.id} className="flex items-center gap-2 bg-white rounded-xl px-3 py-2 shadow-sm">
-                        <span className="text-base">
-                          {log.mealType === 'breakfast' ? '🌅' : log.mealType === 'lunch' ? '☀️' : log.mealType === 'dinner' ? '🌙' : '🍎'}
-                        </span>
-                        <div className="flex-1 min-w-0">
-                          <p className="text-xs font-medium text-gray-700">{MEAL_LABEL[log.mealType]}</p>
-                          {log.menu && <p className="text-xs text-gray-400 truncate">{log.menu}</p>}
+                    {dayLogs.map((log) => {
+                      const typeLower = log.mealType?.toLowerCase();
+                      return (
+                        <div key={log.id} className="flex items-center gap-2 bg-white rounded-xl px-3 py-2 shadow-sm">
+                          <span className="text-base">
+                            {typeLower === 'breakfast' ? '🌅' : typeLower === 'lunch' ? '☀️' : typeLower === 'dinner' ? '🌙' : '🍎'}
+                          </span>
+                          <div className="flex-1 min-w-0">
+                            <p className="text-xs font-medium text-gray-700">{MEAL_LABEL[typeLower] ?? log.mealType}</p>
+                            {log.menu && <p className="text-xs text-gray-400 truncate">{log.menu}</p>}
+                          </div>
+                          <span className="text-xs text-gray-400">{APPETITE_LABEL[log.appetite]}</span>
                         </div>
-                        <span className="text-xs text-gray-400">{APPETITE_LABEL[log.appetite]}</span>
-                      </div>
-                    ))}
+                      );
+                    })}
+
                   </div>
                 </div>
               ))}

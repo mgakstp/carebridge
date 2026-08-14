@@ -37,9 +37,11 @@ export default function DashboardClient({ data }: Props) {
     <div className="p-4">
       {/* Header */}
       <div className="mb-6 pt-2">
-        <p className="text-gray-500 text-sm">{t('dashboardGreeting')}</p>
-        <h1 className="text-xl font-bold text-gray-900">{data.patient.nickname}{t('dashboardCaregiverSuffix')}</h1>
+        <h1 className="text-2xl font-bold text-gray-900 tracking-tight">
+          How is <span className="text-blue-600 font-extrabold">{data.patient.nickname}</span> today?
+        </h1>
       </div>
+
 
       {/* Today's check-in card */}
       <Link href="/checkin">

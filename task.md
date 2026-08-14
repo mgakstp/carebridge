@@ -16,5 +16,6 @@
 - [x] Add direct guest login button with specific
 - [x] Pass activePatientId cookie in API routes for records
 - [x] Ensure safe dummy data sync without deleting existing data
+- [x] Update Dashboard header greeting to "How is [Nickname] today?"
 
 

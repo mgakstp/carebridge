@@ -46,7 +46,7 @@ export const translations = {
   onboardingPrivacy: 'Do not enter real names, exact diagnoses, or hospital names',
 
   // Dashboard
-  dashboardGreeting: 'Hello',
+  dashboardGreeting: 'How is {name} today?',
   dashboardCaregiverSuffix: '',
   dashboardTodayCheckin: "Today's Check-in",
   dashboardCheckinDone: 'Done!',

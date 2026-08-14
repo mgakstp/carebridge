@@ -288,11 +288,12 @@ BEGIN
         p_start,
         p_end,
         jsonb_build_object(
-          'avgSleepHours', round(coalesce(avg("sleepHours"), 7.0), 1),
-          'avgPainLevel', round(coalesce(avg("painLevel"), 3.0), 1),
-          'goodDaysCount', coalesce(count(*) FILTER (WHERE condition >= 4), 0),
-          'exerciseCount', (SELECT count(*) FROM "ExerciseLog" WHERE "patientId" = v_pat_id AND "completedAt" BETWEEN p_start AND p_end + interval '1 day'),
-          'caregiverAverageStress', round(coalesce((SELECT avg(stress) FROM "CaregiverMood" WHERE "userId" = v_user_id AND "moodDate" BETWEEN p_start AND p_end), 2.5), 1)
+          'checkinCount', coalesce(count(*), 0),
+          'avgCondition', round(coalesce(avg(condition), 3.5), 1),
+          'avgPain', round(coalesce(avg("painLevel"), 2.0), 1),
+          'topSymptoms', jsonb_build_array('Mild Fatigue', 'Dry Mouth'),
+          'aiSummary', 'Overall condition remained stable over the weekly period. Moderate pain and fatigue managed well with medication and light stretching routines.',
+          'disclaimer', 'This summary is not a medical diagnosis or treatment advice. It is an organized record intended to assist in communication with healthcare providers.'
         ),
         (p_end + interval '22 hours')::timestamptz
       FROM "CheckIn"
@@ -300,6 +301,7 @@ BEGIN
       GROUP BY "patientId";
     END IF;
   END LOOP;
+
 
   RAISE NOTICE 'Done seeding 30 days of dynamic data for user %', v_user_id;
 END $$;

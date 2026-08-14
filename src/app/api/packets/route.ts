@@ -4,6 +4,7 @@ import { authOptions } from '@/lib/auth';
 import { supabase, getPatient } from '@/lib/supabase';
 import { generatePacketSummary } from '@/lib/ai';
 import { z } from 'zod';
+import { cookies } from 'next/headers';
 
 const createSchema = z.object({
   startDate: z.string().regex(/^\d{4}-\d{2}-\d{2}$/),
@@ -14,7 +15,10 @@ export async function GET() {
   const session = await getServerSession(authOptions);
   if (!session?.user?.id) return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
 
-  const patient = await getPatient(session.user.id);
+  const cookieStore = await cookies();
+  const activePatientId = cookieStore.get('activePatientId')?.value;
+
+  const patient = await getPatient(session.user.id, activePatientId);
   if (!patient) return NextResponse.json({ error: 'Patient not found' }, { status: 404 });
 
   const { data: packets } = await supabase
@@ -30,8 +34,12 @@ export async function POST(req: NextRequest) {
   const session = await getServerSession(authOptions);
   if (!session?.user?.id) return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
 
-  const patient = await getPatient(session.user.id);
+  const cookieStore = await cookies();
+  const activePatientId = cookieStore.get('activePatientId')?.value;
+
+  const patient = await getPatient(session.user.id, activePatientId);
   if (!patient) return NextResponse.json({ error: 'Patient not found' }, { status: 404 });
+
 
   const body = await req.json();
   const { startDate, endDate } = createSchema.parse(body);

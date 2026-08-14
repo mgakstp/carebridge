@@ -17,5 +17,7 @@
 - [x] Pass activePatientId cookie in API routes for records
 - [x] Ensure safe dummy data sync without deleting existing data
 - [x] Update Dashboard header greeting to "How is [Nickname] today?"
+- [x] Fix /packet page runtime crash and DatePicker empty date handling
+- [x] Fix undefined fields in Packet Preview and align Packet seed schema
 
 

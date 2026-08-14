@@ -22,9 +22,22 @@ interface DatePickerProps {
   maxDate?: string;
 }
 
+function safeParseISO(dateStr: string | null | undefined): Date | null {
+  if (!dateStr || typeof dateStr !== 'string' || !dateStr.trim()) return null;
+  try {
+    const parsed = parseISO(dateStr);
+    return isNaN(parsed.getTime()) ? null : parsed;
+  } catch {
+    return null;
+  }
+}
+
 export function DatePicker({ value, onChange, label, maxDate }: DatePickerProps) {
   const [isOpen, setIsOpen] = useState(false);
-  const [currentMonth, setCurrentMonth] = useState(value ? parseISO(value) : new Date());
+  const parsedValue = safeParseISO(value);
+  const parsedMaxDate = safeParseISO(maxDate);
+  
+  const [currentMonth, setCurrentMonth] = useState<Date>(() => parsedValue || new Date());
   const containerRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
@@ -50,7 +63,7 @@ export function DatePicker({ value, onChange, label, maxDate }: DatePickerProps)
   });
 
   const handleDateClick = (day: Date) => {
-    if (maxDate && day > parseISO(maxDate)) return;
+    if (parsedMaxDate && day > parsedMaxDate) return;
     onChange(format(day, 'yyyy-MM-dd'));
     setIsOpen(false);
   };
@@ -63,8 +76,8 @@ export function DatePicker({ value, onChange, label, maxDate }: DatePickerProps)
         onClick={() => setIsOpen(!isOpen)}
         className="w-full border border-gray-200 rounded-xl p-2.5 text-sm bg-white text-left flex items-center justify-between"
       >
-        <span className={value ? 'text-gray-800' : 'text-gray-400'}>
-          {value ? format(parseISO(value), 'MMM dd, yyyy') : 'Select Date'}
+        <span className={parsedValue ? 'text-gray-800' : 'text-gray-400'}>
+          {parsedValue ? format(parsedValue, 'MMM dd, yyyy') : 'Select Date'}
         </span>
         <span className="text-gray-400">📅</span>
       </button>
@@ -108,9 +121,9 @@ export function DatePicker({ value, onChange, label, maxDate }: DatePickerProps)
           {/* Grid */}
           <div className="grid grid-cols-7 gap-1">
             {calendarDays.map((day, i) => {
-              const isSelected = value && isSameDay(day, parseISO(value));
+              const isSelected = parsedValue ? isSameDay(day, parsedValue) : false;
               const isCurrentMonth = isSameMonth(day, monthStart);
-              const isDisabled = !!(maxDate && day > parseISO(maxDate));
+              const isDisabled = !!(parsedMaxDate && day > parsedMaxDate);
 
               return (
                 <button
@@ -150,3 +163,4 @@ export function DatePicker({ value, onChange, label, maxDate }: DatePickerProps)
     </div>
   );
 }
+

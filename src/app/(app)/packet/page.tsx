@@ -3,7 +3,7 @@
 import { useState, useRef } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import axios from 'axios';
-import { format } from 'date-fns';
+import { format, subDays } from 'date-fns';
 import PageHeader from '@/components/layout/PageHeader';
 import { DatePicker } from '@/components/common/DatePicker';
 
@@ -20,7 +20,7 @@ interface Packet {
   id: number;
   startDate: string;
   endDate: string;
-  summaryJson: PacketSummary;
+  summaryJson: PacketSummary | string;
   createdAt: string;
 }
 
@@ -28,9 +28,11 @@ export default function PacketPage() {
   const queryClient = useQueryClient();
   const printRef = useRef<HTMLDivElement>(null);
   const today = format(new Date(), 'yyyy-MM-dd');
-  const [startDate, setStartDate] = useState('');
+  const defaultStartDate = format(subDays(new Date(), 7), 'yyyy-MM-dd');
+  const [startDate, setStartDate] = useState(defaultStartDate);
   const [endDate, setEndDate] = useState(today);
   const [preview, setPreview] = useState<Packet | null>(null);
+
 
   const { data: packets } = useQuery<Packet[]>({
     queryKey: ['packets'],
@@ -54,6 +56,38 @@ export default function PacketPage() {
   const handlePrint = () => {
     window.print();
   };
+
+  const getSummaryData = (summaryJson: PacketSummary | Record<string, any> | string): PacketSummary => {
+    let data: Record<string, any> = {};
+    if (typeof summaryJson === 'string') {
+      try {
+        data = JSON.parse(summaryJson);
+      } catch {
+        data = {};
+      }
+    } else if (summaryJson && typeof summaryJson === 'object') {
+      data = summaryJson;
+    }
+
+    const checkinCount = data.checkinCount ?? data.goodDaysCount ?? 0;
+    const avgCondition = data.avgCondition ?? (data.avgSleepHours ? Math.min(5, Math.round((data.avgSleepHours / 2) * 10) / 10) : 3.5);
+    const avgPain = data.avgPain ?? data.avgPainLevel ?? 0;
+    const topSymptoms = Array.isArray(data.topSymptoms) ? data.topSymptoms : [];
+    const aiSummary = data.aiSummary || 'Weekly summary recorded for healthcare provider consultation.';
+    const disclaimer = data.disclaimer || 'This summary is not a medical diagnosis or treatment advice. It is an organized record intended to assist in communication with healthcare providers.';
+
+    return {
+      checkinCount,
+      avgCondition,
+      avgPain,
+      topSymptoms,
+      aiSummary,
+      disclaimer,
+    };
+  };
+
+
+  const previewSummary = preview ? getSummaryData(preview.summaryJson) : null;
 
   return (
     <div className="p-4">
@@ -89,7 +123,7 @@ export default function PacketPage() {
       </div>
 
       {/* Preview */}
-      {preview && (
+      {preview && previewSummary && (
         <div ref={printRef} className="print-area bg-white rounded-2xl p-4 shadow-sm mb-4">
           <div className="flex items-center justify-between mb-4">
             <h2 className="font-semibold text-gray-800">Packet Preview</h2>
@@ -108,9 +142,9 @@ export default function PacketPage() {
           {/* Stats */}
           <div className="grid grid-cols-3 gap-2 mb-4">
             {[
-              { label: 'Check-ins', value: `${preview.summaryJson.checkinCount}`, color: 'blue' },
-              { label: 'Avg Condition', value: `${preview.summaryJson.avgCondition}/5`, color: 'green' },
-              { label: 'Avg Pain', value: `${preview.summaryJson.avgPain}/10`, color: 'red' },
+              { label: 'Check-ins', value: `${previewSummary.checkinCount}`, color: 'blue' },
+              { label: 'Avg Condition', value: `${previewSummary.avgCondition}/5`, color: 'green' },
+              { label: 'Avg Pain', value: `${previewSummary.avgPain}/10`, color: 'red' },
             ].map((stat) => (
               <div
                 key={stat.label}
@@ -123,11 +157,11 @@ export default function PacketPage() {
           </div>
 
           {/* Top symptoms */}
-          {preview.summaryJson.topSymptoms.length > 0 && (
+          {previewSummary.topSymptoms && previewSummary.topSymptoms.length > 0 && (
             <div className="mb-4">
               <p className="text-sm font-medium text-gray-700 mb-2">Top Symptoms</p>
               <div className="flex flex-wrap gap-1.5">
-                {preview.summaryJson.topSymptoms.map((s) => (
+                {previewSummary.topSymptoms.map((s) => (
                   <span key={s} className="px-2.5 py-1 bg-gray-100 rounded-full text-xs text-gray-700">
                     {s}
                   </span>
@@ -140,13 +174,13 @@ export default function PacketPage() {
           <div className="mb-3">
             <p className="text-sm font-medium text-gray-700 mb-2">AI Summary</p>
             <p className="text-sm text-gray-600 leading-relaxed whitespace-pre-wrap bg-gray-50 rounded-xl p-3">
-              {preview.summaryJson.aiSummary}
+              {previewSummary.aiSummary}
             </p>
           </div>
 
           {/* Disclaimer */}
           <div className="p-3 bg-amber-50 border border-amber-200 rounded-xl">
-            <p className="text-xs text-amber-700">{preview.summaryJson.disclaimer}</p>
+            <p className="text-xs text-amber-700">{previewSummary.disclaimer}</p>
           </div>
         </div>
       )}
@@ -156,40 +190,44 @@ export default function PacketPage() {
         <div>
           <h2 className="font-semibold text-gray-800 mb-3">Past Packets</h2>
           <div className="space-y-2">
-            {packets.map((p) => (
-              <div
-                key={p.id}
-                className="bg-white rounded-2xl p-4 shadow-sm"
-              >
-                <div className="flex items-center justify-between">
-                  <div>
-                    <p className="text-sm font-medium text-gray-800">
-                      {p.startDate.slice(0, 10)} ~ {p.endDate.slice(0, 10)}
-                    </p>
-                    <p className="text-xs text-gray-400 mt-0.5">
-                      {(p.summaryJson as PacketSummary).checkinCount} check-ins
-                    </p>
-                  </div>
-                  <div className="flex gap-2">
-                    <button
-                      onClick={() => setPreview(p)}
-                      className="text-sm text-blue-500 px-3 py-1.5 rounded-lg bg-blue-50"
-                    >
-                      View
-                    </button>
-                    <button
-                      onClick={() => deleteMutation.mutate(p.id)}
-                      className="text-sm text-red-400 px-3 py-1.5 rounded-lg bg-red-50"
-                    >
-                      Delete
-                    </button>
+            {packets.map((p) => {
+              const summary = getSummaryData(p.summaryJson);
+              return (
+                <div
+                  key={p.id}
+                  className="bg-white rounded-2xl p-4 shadow-sm"
+                >
+                  <div className="flex items-center justify-between">
+                    <div>
+                      <p className="text-sm font-medium text-gray-800">
+                        {p.startDate ? p.startDate.slice(0, 10) : ''} ~ {p.endDate ? p.endDate.slice(0, 10) : ''}
+                      </p>
+                      <p className="text-xs text-gray-400 mt-0.5">
+                        {summary.checkinCount} check-ins
+                      </p>
+                    </div>
+                    <div className="flex gap-2">
+                      <button
+                        onClick={() => setPreview(p)}
+                        className="text-sm text-blue-500 px-3 py-1.5 rounded-lg bg-blue-50"
+                      >
+                        View
+                      </button>
+                      <button
+                        onClick={() => deleteMutation.mutate(p.id)}
+                        className="text-sm text-red-400 px-3 py-1.5 rounded-lg bg-red-50"
+                      >
+                        Delete
+                      </button>
+                    </div>
                   </div>
                 </div>
-              </div>
-            ))}
+              );
+            })}
           </div>
         </div>
       )}
     </div>
+
   );
 }

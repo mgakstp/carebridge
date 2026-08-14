@@ -19,5 +19,7 @@
 - [x] Update Dashboard header greeting to "How is [Nickname] today?"
 - [x] Fix /packet page runtime crash and DatePicker empty date handling
 - [x] Fix undefined fields in Packet Preview and align Packet seed schema
+- [x] Fix case-sensitive problem filtering for Recorded Difficulties chart in TrendsPage
+- [x] Refactor TrendsPage category matching to declarative Lookup Table pattern
 
 

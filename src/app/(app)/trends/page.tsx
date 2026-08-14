@@ -20,6 +20,21 @@ import {
 
 type Period = '7' | '30';
 
+const CATEGORY_KEYWORD_MAP: Record<string, string[]> = {
+  Practical: ['practical', 'chores', 'financial', 'housing'],
+  Family: ['family', 'burden', 'social'],
+  Info: ['info', 'illness', 'communication', 'decision'],
+  Emotional: ['emotional', 'anxiety', 'fear', 'sadness', 'anger', 'helplessness'],
+  Spiritual: ['spiritual', 'faith', 'purpose'],
+  Physical: ['physical', 'fatigue', 'headache', 'insomnia', 'lack_of_sleep', 'appetite'],
+};
+
+function matchesCategory(problemKey: string, category: string): boolean {
+  const k = (problemKey || '').toLowerCase();
+  const keywords = CATEGORY_KEYWORD_MAP[category] || [];
+  return keywords.some((kw) => k.includes(kw));
+}
+
 export default function TrendsPage() {
   const [period, setPeriod] = useState<Period>('7');
 
@@ -32,6 +47,27 @@ export default function TrendsPage() {
     queryKey: ['trends-caregiver', period],
     queryFn: () => axios.get(`/api/caregiver/mood?days=${period}`).then((r) => r.data),
   });
+
+  const countCategory = (catName: string) =>
+    caregiverMoods.reduce((acc: number, m: any) => {
+      const rawProbs = m.problems;
+      let probs: string[] = [];
+      if (Array.isArray(rawProbs)) {
+        probs = rawProbs;
+      } else if (typeof rawProbs === 'string') {
+        try {
+          probs = JSON.parse(rawProbs);
+        } catch {
+          probs = [];
+        }
+      }
+      return acc + probs.filter((p: string) => matchesCategory(p, catName)).length;
+    }, 0);
+
+  const categoryChartData = Object.keys(CATEGORY_KEYWORD_MAP).map((catName) => ({
+    name: catName,
+    count: countCategory(catName),
+  }));
 
   return (
     <div className="p-4">
@@ -168,38 +204,7 @@ export default function TrendsPage() {
                 <h3 className="font-semibold text-gray-800 text-sm mb-3">Recorded Difficulties by Category</h3>
                 <ResponsiveContainer width="100%" height={220}>
                   <BarChart
-                    data={[
-                      {
-                        name: 'Practical',
-                        count: caregiverMoods.reduce((acc: number, m: any) => acc + (m.problems ?? []).filter((p: string) => p.includes('Practical')).length, 0),
-                        fill: '#10b981',
-                      },
-                      {
-                        name: 'Family',
-                        count: caregiverMoods.reduce((acc: number, m: any) => acc + (m.problems ?? []).filter((p: string) => p.includes('Family')).length, 0),
-                        fill: '#3b82f6',
-                      },
-                      {
-                        name: 'Info',
-                        count: caregiverMoods.reduce((acc: number, m: any) => acc + (m.problems ?? []).filter((p: string) => p.includes('Info')).length, 0),
-                        fill: '#f59e0b',
-                      },
-                      {
-                        name: 'Emotional',
-                        count: caregiverMoods.reduce((acc: number, m: any) => acc + (m.problems ?? []).filter((p: string) => p.includes('Emotional')).length, 0),
-                        fill: '#f43f5e',
-                      },
-                      {
-                        name: 'Spiritual',
-                        count: caregiverMoods.reduce((acc: number, m: any) => acc + (m.problems ?? []).filter((p: string) => p.includes('Spiritual')).length, 0),
-                        fill: '#6366f1',
-                      },
-                      {
-                        name: 'Physical',
-                        count: caregiverMoods.reduce((acc: number, m: any) => acc + (m.problems ?? []).filter((p: string) => p.includes('Physical')).length, 0),
-                        fill: '#a855f7',
-                      },
-                    ]}
+                    data={categoryChartData}
                     margin={{ top: 10, right: 10, left: -20, bottom: 5 }}
                   >
                     <CartesianGrid strokeDasharray="3 3" stroke="#f0f0f0" vertical={false} />
@@ -207,9 +212,9 @@ export default function TrendsPage() {
                     <YAxis allowDecimals={false} tick={{ fontSize: 10 }} />
                     <Tooltip />
                     <Bar dataKey="count" name="Frequency" radius={[4, 4, 0, 0]}>
-                      {[1, 2, 3, 4, 5, 6].map((entry, index) => {
+                      {categoryChartData.map((entry, index) => {
                         const colors = ['#10b981', '#3b82f6', '#f59e0b', '#f43f5e', '#6366f1', '#a855f7'];
-                        return <Cell key={`cell-${index}`} fill={colors[index]} />;
+                        return <Cell key={`cell-${index}`} fill={colors[index % colors.length]} />;
                       })}
                     </Bar>
                   </BarChart>
@@ -217,9 +222,9 @@ export default function TrendsPage() {
               </div>
             </>
           )}
-
         </>
       )}
     </div>
   );
 }
+

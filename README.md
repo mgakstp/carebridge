@@ -296,14 +296,7 @@ OPENAI_API_KEY=your_openai_api_key
 ### 3. Database setup
 Run `schema.sql` in the Supabase SQL Editor to create all tables and seed the 20 exercises (including `targetStage`, `caregiverTip`, `precaution` columns).
 
-### 4. Seed dummy data (optional)
-**Login to the app first**, then:
-```bash
-npm run db:seed
-```
-This inserts test data (1 patient on chemo stage, 35 check-ins, caregiver moods, exercise logs, 4 favorites) linked to your account.
-
-### 5. Run the dev server
+### 4. Run the dev server
 ```bash
 npm run dev
 ```
@@ -345,9 +338,6 @@ src/
   hooks/
     useT.ts            # Translation hook
     useAutoTranslate.ts # Auto-translation hook
-scripts/
-  seed.sql             # Dummy data seed script
-  seed-db.ts           # Seed runner
 schema.sql             # Full database schema + exercise seed data
 ```
 

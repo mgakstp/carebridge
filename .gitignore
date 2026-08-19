@@ -55,8 +55,13 @@ next-env.d.ts
 ARCHITECTURE.md
 2026-07-01_implementations.md
 functional_spec.md
+TECHNICAL_DOCS.md
+CANCER_CARE_GUIDE.md
+DB_GUIDE.md
+EXERCISE_LIST.md
 
 walkthrough.md
 
 # Local seed/dummy scripts
 /scripts/dummy/
+

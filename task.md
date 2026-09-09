@@ -21,5 +21,7 @@
 - [x] Fix undefined fields in Packet Preview and align Packet seed schema
 - [x] Fix case-sensitive problem filtering for Recorded Difficulties chart in TrendsPage
 - [x] Refactor TrendsPage category matching to declarative Lookup Table pattern
-
-
+- [x] Support dynamic callbackUrl redirect on login page
+- [x] Implement Community board & post sharing with custom English text
+- [x] Implement Visit Summary Packet clipboard parser (image copy & formatted text copy with CareBridge link)
+- [x] Verify type safety and functionality across updated pages

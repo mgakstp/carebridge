@@ -84,6 +84,7 @@ export default function PostDetailPage({ params }: { params: Promise<{ id: strin
   const [editingCommentId, setEditingCommentId] = useState<number | null>(null);
   const [editingCommentContent, setEditingCommentContent] = useState('');
   const [errorMsg, setErrorMsg] = useState('');
+  const [copied, setCopied] = useState(false);
 
   // 1. Fetch Post details
   const { data: post, isLoading: isPostLoading } = useQuery<Post>({
@@ -214,14 +215,83 @@ export default function PostDetailPage({ params }: { params: Promise<{ id: strin
     );
   }
 
+  const copyToClipboardFallback = (text: string) => {
+    try {
+      const textArea = document.createElement('textarea');
+      textArea.value = text;
+      textArea.style.position = 'fixed';
+      textArea.style.left = '-999999px';
+      textArea.style.top = '-999999px';
+      document.body.appendChild(textArea);
+      textArea.focus();
+      textArea.select();
+      document.execCommand('copy');
+      document.body.removeChild(textArea);
+      setCopied(true);
+      setTimeout(() => setCopied(false), 2500);
+    } catch {
+      // ignore
+    }
+  };
+
+  const handleSharePost = async () => {
+    if (!post) return;
+    const postUrl = typeof window !== 'undefined' ? `${window.location.origin}/community/${post.id}` : '';
+    const cleanedTitle = post.title.replace(/^\[Notice\]\s*/i, '');
+    const shareText = `[CareBridge Community] ${cleanedTitle}\nCheck out the CareBridge Community!\n${postUrl}`;
+
+    if (typeof navigator !== 'undefined' && navigator.share) {
+      try {
+        await navigator.share({
+          title: `[CareBridge Community] ${cleanedTitle}`,
+          text: `Check out the CareBridge Community!`,
+          url: postUrl,
+        });
+        return;
+      } catch (err: any) {
+        if (err.name === 'AbortError') return;
+      }
+    }
+
+    if (typeof navigator !== 'undefined' && navigator.clipboard && window.isSecureContext) {
+      try {
+        await navigator.clipboard.writeText(shareText);
+        setCopied(true);
+        setTimeout(() => setCopied(false), 2500);
+        return;
+      } catch {
+        // Fallback
+      }
+    }
+
+    copyToClipboardFallback(shareText);
+  };
+
   const isPostAuthor = session?.user?.id === post.userId;
   const postAuthorLabel = post.isPinned
     ? (t('communityAdmin') || 'Administrator')
     : (t('communityCaregiverOf') || 'Guardian of {nickname}').replace('{nickname}', post.Patient?.nickname || 'Patient');
 
   return (
-    <div className="px-4 pb-24">
-      <PageHeader title={t('communityTitle') || 'Community'} showBack />
+    <div className="relative px-4 pb-24">
+      {copied && (
+        <div className="fixed top-5 left-1/2 -translate-x-1/2 z-50 bg-gray-900/95 backdrop-blur-sm text-white text-xs font-medium px-4 py-2.5 rounded-full shadow-xl flex items-center gap-2 animate-fade-in border border-gray-700 whitespace-nowrap">
+          <span>✨</span> Post link copied to clipboard!
+        </div>
+      )}
+
+      <div className="flex justify-between items-center mb-1 gap-2">
+        <PageHeader title={t('communityTitle') || 'Community'} showBack />
+        <button
+          type="button"
+          onClick={handleSharePost}
+          title="Share Post"
+          className="flex items-center gap-1 bg-gray-100 active:bg-gray-300 hover:bg-gray-200 text-gray-700 font-semibold text-xs px-3.5 py-2 rounded-full transition-all whitespace-nowrap shrink-0"
+        >
+          <span>🔗</span>
+          <span>{copied ? 'Copied!' : 'Share'}</span>
+        </button>
+      </div>
 
       {errorMsg && (
         <div className="bg-red-50 text-red-600 text-sm p-4 rounded-2xl border border-red-100 mb-4">
@@ -244,23 +314,25 @@ export default function PostDetailPage({ params }: { params: Promise<{ id: strin
         )}
         <div className="flex justify-between items-start gap-4 mb-4">
           <h1 className="text-lg font-bold text-gray-900 leading-snug">{post.title.replace(/^\[Notice\]\s*/i, '')}</h1>
-          {isPostAuthor && (
-            <div className="flex items-center gap-2 shrink-0">
-              <button
-                onClick={() => router.push(`/community/${post.id}/edit`)}
-                className="text-xs text-gray-500 hover:text-blue-600 font-medium px-2 py-1 hover:bg-blue-50 rounded-lg transition-all"
-              >
-                {t('communityEdit') || 'Edit'}
-              </button>
-              <button
-                onClick={handleDeletePost}
-                disabled={deletePostMutation.isPending}
-                className="text-xs text-gray-400 hover:text-red-600 font-medium px-2 py-1 hover:bg-red-50 rounded-lg transition-all"
-              >
-                {t('communityDelete') || 'Delete'}
-              </button>
-            </div>
-          )}
+          <div className="flex items-center gap-1.5 shrink-0">
+            {isPostAuthor && (
+              <>
+                <button
+                  onClick={() => router.push(`/community/${post.id}/edit`)}
+                  className="text-xs text-gray-500 hover:text-blue-600 font-medium px-2 py-1 hover:bg-blue-50 rounded-lg transition-all"
+                >
+                  {t('communityEdit') || 'Edit'}
+                </button>
+                <button
+                  onClick={handleDeletePost}
+                  disabled={deletePostMutation.isPending}
+                  className="text-xs text-gray-400 hover:text-red-600 font-medium px-2 py-1 hover:bg-red-50 rounded-lg transition-all"
+                >
+                  {t('communityDelete') || 'Delete'}
+                </button>
+              </>
+            )}
+          </div>
         </div>
 
         <div 

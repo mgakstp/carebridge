@@ -66,16 +66,88 @@ export default function CommunityPage() {
     window.scrollTo({ top: 0, behavior: 'smooth' });
   };
 
+  const [copied, setCopied] = useState(false);
+
+  const copyToClipboardFallback = (text: string) => {
+    try {
+      const textArea = document.createElement('textarea');
+      textArea.value = text;
+      textArea.style.position = 'fixed';
+      textArea.style.left = '-999999px';
+      textArea.style.top = '-999999px';
+      document.body.appendChild(textArea);
+      textArea.focus();
+      textArea.select();
+      document.execCommand('copy');
+      document.body.removeChild(textArea);
+      setCopied(true);
+      setTimeout(() => setCopied(false), 2500);
+    } catch {
+      // ignore
+    }
+  };
+
+  const handleShare = async () => {
+    const shareUrl = typeof window !== 'undefined' ? `${window.location.origin}/community` : '';
+    const shareText = `Check out the CareBridge Community!\n${shareUrl}`;
+
+    if (typeof navigator !== 'undefined' && navigator.share) {
+      try {
+        await navigator.share({
+          title: 'CareBridge Community',
+          text: 'Check out the CareBridge Community!',
+          url: shareUrl,
+        });
+        return;
+      } catch (err: any) {
+        if (err.name === 'AbortError') return;
+      }
+    }
+
+    if (typeof navigator !== 'undefined' && navigator.clipboard && window.isSecureContext) {
+      try {
+        await navigator.clipboard.writeText(shareText);
+        setCopied(true);
+        setTimeout(() => setCopied(false), 2500);
+        return;
+      } catch {
+        // Fallback to legacy copy
+      }
+    }
+
+    copyToClipboardFallback(shareText);
+  };
+
   return (
     <div className="relative min-h-[calc(100vh-140px)] px-4 pb-20">
-      <div className="flex justify-between items-center mb-2">
-        <PageHeader title={t('communityTitle') || 'Community'} />
-        <Link
-          href="/community/new"
-          className="bg-blue-600 hover:bg-blue-700 text-white font-semibold text-xs px-4 py-2.5 rounded-full shadow-sm hover:shadow transition-all duration-200"
-        >
-          + {t('communityNewPost') || 'Write'}
-        </Link>
+      {copied && (
+        <div className="fixed top-5 left-1/2 -translate-x-1/2 z-50 bg-gray-900/95 backdrop-blur-sm text-white text-xs font-medium px-4 py-2.5 rounded-full shadow-xl flex items-center gap-2 animate-fade-in border border-gray-700 whitespace-nowrap">
+          <span>✨</span> Link & message copied to clipboard!
+        </div>
+      )}
+
+      <div className="flex justify-between items-center mb-3 gap-2 flex-nowrap">
+        <div className="min-w-0 shrink">
+          <PageHeader title={t('communityTitle') || 'Community'} />
+        </div>
+        <div className="flex items-center gap-1.5 shrink-0">
+          <button
+            type="button"
+            onClick={handleShare}
+            title="Share Community"
+            className="flex items-center gap-1 bg-gray-100 active:bg-gray-300 hover:bg-gray-200 text-gray-700 font-semibold text-xs px-3 py-2 rounded-full transition-all duration-200 whitespace-nowrap shrink-0"
+          >
+            <span>🔗</span>
+            <span>{copied ? 'Copied!' : 'Share'}</span>
+          </button>
+          <Link
+            href="/community/new"
+            className="inline-flex items-center gap-1 bg-blue-600 active:bg-blue-800 hover:bg-blue-700 text-white font-semibold text-xs px-3.5 py-2 rounded-full shadow-sm hover:shadow transition-all duration-200 whitespace-nowrap shrink-0"
+          >
+            <span>+</span>
+            <span>{t('communityNewPost') || 'Write'}</span>
+          </Link>
+        </div>
       </div>
 
       {isLoading ? (

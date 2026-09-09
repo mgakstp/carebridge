@@ -4,6 +4,7 @@ import { useState, useRef } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import axios from 'axios';
 import { format, subDays } from 'date-fns';
+import html2canvas from 'html2canvas';
 import PageHeader from '@/components/layout/PageHeader';
 import { DatePicker } from '@/components/common/DatePicker';
 
@@ -33,6 +34,13 @@ export default function PacketPage() {
   const [endDate, setEndDate] = useState(today);
   const [preview, setPreview] = useState<Packet | null>(null);
 
+  const [isCopyingImage, setIsCopyingImage] = useState(false);
+  const [toastMessage, setToastMessage] = useState<string | null>(null);
+
+  const showToast = (msg: string) => {
+    setToastMessage(msg);
+    setTimeout(() => setToastMessage(null), 3000);
+  };
 
   const { data: packets } = useQuery<Packet[]>({
     queryKey: ['packets'],
@@ -86,11 +94,114 @@ export default function PacketPage() {
     };
   };
 
-
   const previewSummary = preview ? getSummaryData(preview.summaryJson) : null;
 
+  // 1. Copy Packet as Image to Clipboard
+  const handleCopyImage = async () => {
+    if (!printRef.current) return;
+    setIsCopyingImage(true);
+
+    try {
+      const canvas = await html2canvas(printRef.current, {
+        scale: 2,
+        useCORS: true,
+        backgroundColor: '#ffffff',
+        logging: false,
+        ignoreElements: (element) => element.classList.contains('print-hide'),
+      });
+
+      canvas.toBlob(async (blob) => {
+        if (!blob) {
+          showToast('Failed to create image blob.');
+          setIsCopyingImage(false);
+          return;
+        }
+
+        try {
+          if (navigator.clipboard && typeof ClipboardItem !== 'undefined') {
+            await navigator.clipboard.write([
+              new ClipboardItem({
+                [blob.type]: blob,
+              }),
+            ]);
+            showToast('📸 Packet image copied to clipboard!');
+          } else {
+            showToast('Clipboard image copy not supported in this browser.');
+          }
+        } catch {
+          // Fallback to text copy if image clipboard fails
+          handleCopyFormattedText();
+          showToast('Image copy restricted. Summary text copied instead!');
+        } finally {
+          setIsCopyingImage(false);
+        }
+      }, 'image/png');
+    } catch {
+      setIsCopyingImage(false);
+      showToast('Failed to capture packet image.');
+    }
+  };
+
+  // 2. Copy Formatted Summary Text to Clipboard
+  const handleCopyFormattedText = async () => {
+    if (!preview || !previewSummary) return;
+    const mainUrl = typeof window !== 'undefined' ? window.location.origin : '';
+    const formattedDateRange = `${preview.startDate ? preview.startDate.slice(0, 10) : ''} ~ ${preview.endDate ? preview.endDate.slice(0, 10) : ''}`;
+    const symptomsStr = previewSummary.topSymptoms.length > 0 ? previewSummary.topSymptoms.join(', ') : 'None recorded';
+
+    const textToCopy = [
+      `📋 [CareBridge] Visit Summary Packet`,
+      `📅 Period: ${formattedDateRange}`,
+      `----------------------------------------`,
+      `• Total Check-ins: ${previewSummary.checkinCount}`,
+      `• Avg Condition: ${previewSummary.avgCondition} / 5`,
+      `• Avg Pain Level: ${previewSummary.avgPain} / 10`,
+      `• Top Symptoms: ${symptomsStr}`,
+      ``,
+      `📝 AI Clinical Summary:`,
+      `${previewSummary.aiSummary}`,
+      ``,
+      `⚠️ Disclaimer:`,
+      `${previewSummary.disclaimer}`,
+      ``,
+      `🔗 Visit CareBridge: ${mainUrl}`,
+    ].join('\n');
+
+    if (typeof navigator !== 'undefined' && navigator.clipboard && window.isSecureContext) {
+      try {
+        await navigator.clipboard.writeText(textToCopy);
+        showToast('📋 Summary text & link copied to clipboard!');
+        return;
+      } catch {
+        // Fallback
+      }
+    }
+
+    try {
+      const textArea = document.createElement('textarea');
+      textArea.value = textToCopy;
+      textArea.style.position = 'fixed';
+      textArea.style.left = '-999999px';
+      textArea.style.top = '-999999px';
+      document.body.appendChild(textArea);
+      textArea.focus();
+      textArea.select();
+      document.execCommand('copy');
+      document.body.removeChild(textArea);
+      showToast('📋 Summary text & link copied to clipboard!');
+    } catch {
+      showToast('Failed to copy to clipboard.');
+    }
+  };
+
   return (
-    <div className="p-4">
+    <div className="relative p-4 pb-20">
+      {toastMessage && (
+        <div className="fixed top-5 left-1/2 -translate-x-1/2 z-50 bg-gray-900/95 backdrop-blur-sm text-white text-xs font-medium px-4 py-2.5 rounded-full shadow-xl flex items-center gap-2 animate-fade-in border border-gray-700">
+          <span>✨</span> {toastMessage}
+        </div>
+      )}
+
       <PageHeader title="Visit Summary Packet" showBack />
 
       {/* Create form */}
@@ -124,19 +235,43 @@ export default function PacketPage() {
 
       {/* Preview */}
       {preview && previewSummary && (
-        <div ref={printRef} className="print-area bg-white rounded-2xl p-4 shadow-sm mb-4">
-          <div className="flex items-center justify-between mb-4">
+        <div ref={printRef} className="print-area bg-white rounded-2xl p-4 shadow-sm mb-4 border border-gray-100">
+          <div className="flex items-center justify-between mb-4 flex-wrap gap-2">
             <h2 className="font-semibold text-gray-800">Packet Preview</h2>
-            <button
-              onClick={handlePrint}
-              className="print-hide text-sm text-blue-500 flex items-center gap-1"
-            >
-              🖨️ Print/Save
-            </button>
+            
+            {/* Action Buttons */}
+            <div className="print-hide flex items-center gap-1.5 flex-wrap">
+              <button
+                onClick={handleCopyImage}
+                disabled={isCopyingImage}
+                title="Copy Packet as Image to Clipboard"
+                className="text-xs bg-blue-50 hover:bg-blue-100 text-blue-700 font-semibold px-2.5 py-1.5 rounded-lg transition-colors flex items-center gap-1 disabled:opacity-50"
+              >
+                <span>📷</span>
+                <span>{isCopyingImage ? 'Capturing...' : 'Copy Image'}</span>
+              </button>
+
+              <button
+                onClick={handleCopyFormattedText}
+                title="Copy Formatted Summary with CareBridge Link"
+                className="text-xs bg-gray-100 hover:bg-gray-200 text-gray-700 font-semibold px-2.5 py-1.5 rounded-lg transition-colors flex items-center gap-1"
+              >
+                <span>📋</span>
+                <span>Copy Summary</span>
+              </button>
+
+              <button
+                onClick={handlePrint}
+                className="text-xs bg-gray-100 hover:bg-gray-200 text-gray-700 font-semibold px-2.5 py-1.5 rounded-lg transition-colors flex items-center gap-1"
+              >
+                <span>🖨️</span>
+                <span>Print</span>
+              </button>
+            </div>
           </div>
 
           <div className="text-xs text-gray-400 mb-3">
-            {preview.startDate} ~ {preview.endDate}
+            {preview.startDate ? preview.startDate.slice(0, 10) : ''} ~ {preview.endDate ? preview.endDate.slice(0, 10) : ''}
           </div>
 
           {/* Stats */}

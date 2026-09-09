@@ -1,18 +1,20 @@
 'use client';
 
+import { Suspense, useEffect } from 'react';
 import { signIn, useSession } from 'next-auth/react';
-import { useRouter } from 'next/navigation';
-import { useEffect } from 'react';
+import { useRouter, useSearchParams } from 'next/navigation';
 
-export default function LoginPage() {
+function LoginForm() {
   const { status } = useSession();
   const router = useRouter();
+  const searchParams = useSearchParams();
+  const callbackUrl = searchParams.get('callbackUrl') || '/dashboard';
 
   useEffect(() => {
     if (status === 'authenticated') {
-      router.push('/dashboard');
+      router.push(callbackUrl);
     }
-  }, [status, router]);
+  }, [status, router, callbackUrl]);
 
   if (status === 'loading') {
     return (
@@ -49,7 +51,7 @@ export default function LoginPage() {
         {/* Login button */}
         <div className="space-y-3">
           <button
-            onClick={() => signIn('google', { callbackUrl: '/dashboard' })}
+            onClick={() => signIn('google', { callbackUrl })}
             className="w-full flex items-center justify-center gap-3 bg-white border border-gray-300 rounded-xl py-4 px-6 shadow-sm hover:shadow-md transition-shadow font-medium text-gray-700"
           >
             <svg className="w-5 h-5" viewBox="0 0 24 24">
@@ -76,7 +78,7 @@ export default function LoginPage() {
           <button
             onClick={() =>
               signIn('guest', {
-                callbackUrl: '/dashboard',
+                callbackUrl,
                 userId: '5b5424ce-c776-4c1d-b84a-199870263362',
               })
             }
@@ -84,9 +86,7 @@ export default function LoginPage() {
           >
             <span>🚀</span> Continue as Guest
           </button>
-
         </div>
-
 
         {/* Disclaimer */}
         <p className="text-center text-xs text-gray-400 mt-6 leading-relaxed">
@@ -98,3 +98,18 @@ export default function LoginPage() {
     </div>
   );
 }
+
+export default function LoginPage() {
+  return (
+    <Suspense
+      fallback={
+        <div className="flex items-center justify-center min-h-screen">
+          <div className="w-6 h-6 border-2 border-blue-500 border-t-transparent rounded-full animate-spin" />
+        </div>
+      }
+    >
+      <LoginForm />
+    </Suspense>
+  );
+}
+

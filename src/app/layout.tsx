@@ -2,9 +2,27 @@ import type { Metadata, Viewport } from 'next';
 import Providers from './providers';
 import './globals.css';
 
+const siteUrl = process.env.NEXTAUTH_URL || 'https://www.cured-cancer.com';
+
 export const metadata: Metadata = {
-  title: 'CareBridge',
+  metadataBase: new URL(siteUrl),
+  title: {
+    default: 'CareBridge',
+    template: '%s | CareBridge',
+  },
   description: 'Health tracking and exercise recommendation tool for caregivers',
+  openGraph: {
+    title: 'CareBridge',
+    description: 'Health tracking and exercise recommendation tool for caregivers',
+    url: siteUrl,
+    siteName: 'CareBridge',
+    type: 'website',
+  },
+  twitter: {
+    card: 'summary',
+    title: 'CareBridge',
+    description: 'Health tracking and exercise recommendation tool for caregivers',
+  },
 };
 
 export const viewport: Viewport = {

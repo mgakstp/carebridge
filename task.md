@@ -24,4 +24,8 @@
 - [x] Support dynamic callbackUrl redirect on login page
 - [x] Implement Community board & post sharing with custom English text
 - [x] Implement Visit Summary Packet clipboard parser (image copy & formatted text copy with CareBridge link)
+- [x] Add dynamic Open Graph metadata (`generateMetadata`) to Community detail page (`/community/[id]`)
+- [x] Configure `metadataBase` and fallback Open Graph tags in `src/app/layout.tsx`
+- [x] Allow social media scraper bots to fetch Open Graph metadata without auth redirect in `src/app/(app)/layout.tsx`
 - [x] Verify type safety and functionality across updated pages
+

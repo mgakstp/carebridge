@@ -46,10 +46,18 @@ export default function SettingsPage() {
   const deleteAccountMutation = useMutation({
     mutationFn: () => axios.delete('/api/users/me'),
     onSuccess: async () => {
+      document.cookie = 'activePatientId=; path=/; max-age=0;';
+      queryClient.clear();
       await signOut({ redirect: false });
       router.push('/login');
     },
   });
+
+  const handleLogout = async () => {
+    document.cookie = 'activePatientId=; path=/; max-age=0;';
+    queryClient.clear();
+    await signOut({ callbackUrl: '/login' });
+  };
 
   const handleEdit = () => {
     setForm({
@@ -186,7 +194,7 @@ export default function SettingsPage() {
       {/* Actions */}
       <div className="bg-white rounded-2xl shadow-sm mb-4 divide-y divide-gray-50">
         <button
-          onClick={() => signOut({ callbackUrl: '/login' })}
+          onClick={handleLogout}
           className="w-full flex items-center justify-between p-4 text-gray-700 hover:bg-gray-50"
         >
           <span className="text-sm">{t('settingsLogout')}</span>

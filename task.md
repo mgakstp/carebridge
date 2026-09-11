@@ -21,11 +21,36 @@
 - [x] Fix undefined fields in Packet Preview and align Packet seed schema
 - [x] Fix case-sensitive problem filtering for Recorded Difficulties chart in TrendsPage
 - [x] Refactor TrendsPage category matching to declarative Lookup Table pattern
+- [x] Implement YouTube helpers (`getYoutubeId`, `isYoutubeShorts`) in `src/app/(app)/exercise/page.tsx`
+- [x] Update `ExerciseVideoModal` component in `src/app/(app)/exercise/page.tsx`
+- [x] Implement tabbed layout (File vs Link) in the add/edit exercise form in `src/app/(app)/exercise/page.tsx`
+- [x] Add Admin check logic (using session email) and hide Add/Edit/Delete UI from non-admin users in `src/app/(app)/exercise/page.tsx`
+- [x] Implement Admin authorization checks in `src/app/api/exercises/route.ts` (POST)
+- [x] Implement Admin authorization checks in `src/app/api/exercises/[id]/route.ts` (PUT, DELETE)
+- [x] Implement Admin authorization checks in `src/app/api/exercises/upload/route.ts` (POST)
+- [x] Run `npx tsc --noEmit` to verify type safety
+- [x] Fix ESLint warnings (unused variables) in `src/app/(app)/exercise/page.tsx`
+- [x] Implement YouTube video thumbnail rendering on exercise cards in `src/app/(app)/exercise/page.tsx`
+
+- [x] Remove old dummy data inserts from `schema.sql`
+- [x] Rewrite `scripts/seed.sql` with dynamic 30-day realistic seeding (excluding Post/Comment)
+- [x] Run `npm run db:seed` to verify error-free execution
+- [x] Verify seeded database contents (CheckIn, MealLog, MedLog, Schedule, CaregiverMood, ExerciseLog, Packet)
+- [x] Add direct guest login button with specific
+- [x] Pass activePatientId cookie in API routes for records
+- [x] Ensure safe dummy data sync without deleting existing data
+- [x] Update Dashboard header greeting to "How is [Nickname] today?"
+- [x] Fix /packet page runtime crash and DatePicker empty date handling
+- [x] Fix undefined fields in Packet Preview and align Packet seed schema
+- [x] Fix case-sensitive problem filtering for Recorded Difficulties chart in TrendsPage
+- [x] Refactor TrendsPage category matching to declarative Lookup Table pattern
 - [x] Support dynamic callbackUrl redirect on login page
 - [x] Implement Community board & post sharing with custom English text
 - [x] Implement Visit Summary Packet clipboard parser (image copy & formatted text copy with CareBridge link)
 - [x] Add dynamic Open Graph metadata (`generateMetadata`) to Community detail page (`/community/[id]`)
 - [x] Configure `metadataBase` and fallback Open Graph tags in `src/app/layout.tsx`
 - [x] Allow social media scraper bots to fetch Open Graph metadata without auth redirect in `src/app/(app)/layout.tsx`
-- [x] Verify type safety and functionality across updated pages
-
+- [x] Configure explicit 24-hour JWT & Session maxAge in `src/lib/auth.ts`
+- [x] Implement complete session, cookie (`activePatientId`), and React Query cache clearing on logout and account deletion in `src/app/(app)/settings/page.tsx`
+- [x] Run `npx tsc --noEmit` to verify type safety
+- [x] Update `PROJECT.md` to document session lifecycle and logout cleanup specifications

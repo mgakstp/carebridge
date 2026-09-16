@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { getServerSession } from 'next-auth';
 import { authOptions } from '@/lib/auth';
+import { isAdminSession } from '@/lib/admin';
 import { supabase, getPatient } from '@/lib/supabase';
 import { cookies } from 'next/headers';
 
@@ -61,13 +62,7 @@ export async function POST(req: NextRequest) {
       return NextResponse.json({ error: 'Title and content are required' }, { status: 400 });
     }
 
-    // Check if user is admin based on NEXT_PUBLIC_ADMIN_EMAILS
-    const adminEmails = (process.env.NEXT_PUBLIC_ADMIN_EMAILS || '')
-      .split(',')
-      .map((e) => e.trim().toLowerCase());
-    const isAdmin = session.user?.email
-      ? adminEmails.includes(session.user.email.toLowerCase())
-      : false;
+    const isAdmin = isAdminSession(session);
     const isPinnedValue = isAdmin ? !!isPinned : false;
 
     const { data: post, error } = await supabase

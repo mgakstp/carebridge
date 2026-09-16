@@ -24,6 +24,7 @@ export default function SettingsPage() {
   const t = useT();
   const [showDeleteConfirm, setShowDeleteConfirm] = useState(false);
   const [editing, setEditing] = useState(false);
+  const isGuest = session?.user?.isGuest === true;
 
   const { data: patients = [] } = useQuery<Patient[]>({
     queryKey: ['patients'],
@@ -75,17 +76,29 @@ export default function SettingsPage() {
       {/* User info */}
       <div className="bg-white rounded-2xl p-4 shadow-sm mb-4">
         <div className="flex items-center gap-3 mb-3">
-          {session?.user?.image && (
-            // eslint-disable-next-line @next/next/no-img-element
-            <img
-              src={session.user.image}
-              alt="Profile"
-              className="w-10 h-10 rounded-full"
-            />
+          {/* The guest login resolves to the owner's account row, so never show
+              their real name, photo, or email to demo visitors. */}
+          {isGuest ? (
+            <div className="w-10 h-10 rounded-full bg-gray-100 flex items-center justify-center text-lg">
+              🚀
+            </div>
+          ) : (
+            session?.user?.image && (
+              // eslint-disable-next-line @next/next/no-img-element
+              <img
+                src={session.user.image}
+                alt="Profile"
+                className="w-10 h-10 rounded-full"
+              />
+            )
           )}
           <div>
-            <p className="font-medium text-gray-800">{session?.user?.name}</p>
-            <p className="text-xs text-gray-400">{session?.user?.email}</p>
+            <p className="font-medium text-gray-800">
+              {isGuest ? t('settingsGuestName') : session?.user?.name}
+            </p>
+            <p className="text-xs text-gray-400">
+              {isGuest ? t('settingsGuestMode') : session?.user?.email}
+            </p>
           </div>
         </div>
       </div>
@@ -200,14 +213,22 @@ export default function SettingsPage() {
           <span className="text-sm">{t('settingsLogout')}</span>
           <span className="text-gray-300">→</span>
         </button>
-        <button
-          onClick={() => setShowDeleteConfirm(true)}
-          className="w-full flex items-center justify-between p-4 text-red-500 hover:bg-red-50 rounded-b-2xl"
-        >
-          <span className="text-sm">{t('settingsDeleteAccount')}</span>
-          <span className="text-red-300">→</span>
-        </button>
+        {!isGuest && (
+          <button
+            onClick={() => setShowDeleteConfirm(true)}
+            className="w-full flex items-center justify-between p-4 text-red-500 hover:bg-red-50 rounded-b-2xl"
+          >
+            <span className="text-sm">{t('settingsDeleteAccount')}</span>
+            <span className="text-red-300">→</span>
+          </button>
+        )}
       </div>
+
+      {isGuest && (
+        <div className="bg-blue-50 rounded-2xl p-4 text-xs text-blue-700 leading-relaxed mb-4">
+          {t('settingsGuestNotice')}
+        </div>
+      )}
 
       {/* Disclaimer */}
       <div className="bg-amber-50 rounded-2xl p-4 text-xs text-amber-700 leading-relaxed">

@@ -5,6 +5,7 @@ import { useRouter } from 'next/navigation';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import axios from 'axios';
 import { useSession } from 'next-auth/react';
+import { isAdminSession } from '@/lib/admin';
 import PageHeader from '@/components/layout/PageHeader';
 import { useT } from '@/hooks/useT';
 
@@ -28,12 +29,7 @@ export default function EditPostPage({ params }: { params: Promise<{ id: string 
   const [isPinned, setIsPinned] = useState(false);
   const [errorMsg, setErrorMsg] = useState('');
 
-  const adminEmails = (process.env.NEXT_PUBLIC_ADMIN_EMAILS || '')
-    .split(',')
-    .map((e) => e.trim().toLowerCase());
-  const isAdmin = session?.user?.email
-    ? adminEmails.includes(session.user.email.toLowerCase())
-    : false;
+  const isAdmin = isAdminSession(session);
 
   // 1. Fetch current post details
   const { data: post, isLoading } = useQuery<Post>({

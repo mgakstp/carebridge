@@ -3,6 +3,7 @@
 import { Suspense, useEffect } from 'react';
 import { signIn, useSession } from 'next-auth/react';
 import { useRouter, useSearchParams } from 'next/navigation';
+import { GUEST_USER_ID } from '@/lib/constants';
 
 function LoginForm() {
   const { status } = useSession();
@@ -31,7 +32,15 @@ function LoginForm() {
         <div className="text-center mb-10">
           <div className="text-5xl mb-4">🌉</div>
           <h1 className="text-3xl font-bold text-gray-900">CareBridge</h1>
-          <p className="text-gray-500 mt-2">Health tracking tool for caregivers</p>
+          <a
+            href="https://k1kjs.mycafe24.com/"
+            target="_blank"
+            rel="noopener noreferrer"
+            className="inline-flex items-center gap-1 mt-5 text-base font-medium text-blue-600 hover:text-blue-700 hover:underline"
+          >
+            Where this began <span aria-hidden="true">&rarr;</span>
+          </a>
+
         </div>
 
         {/* Feature list */}
@@ -79,7 +88,7 @@ function LoginForm() {
             onClick={() =>
               signIn('guest', {
                 callbackUrl,
-                userId: '5b5424ce-c776-4c1d-b84a-199870263362',
+                userId: GUEST_USER_ID,
               })
             }
             className="w-full flex items-center justify-center gap-2 bg-blue-600 hover:bg-blue-700 text-white font-medium py-4 px-6 rounded-xl shadow-sm transition-colors"

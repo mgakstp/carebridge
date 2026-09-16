@@ -140,6 +140,17 @@ export default function DashboardClient({ data }: Props) {
           </div>
         </div>
       )}
+      {/* Credits — why we built CareBridge */}
+      <Link href="/credits">
+        <div className="mt-4 rounded-2xl p-4 bg-gradient-to-r from-indigo-50 to-blue-50 border border-blue-100 flex items-center justify-between hover:shadow-sm transition-shadow">
+          <div>
+            <p className="font-semibold text-gray-800">Why did we build this?</p>
+            <p className="text-xs text-gray-500 mt-0.5">The story &amp; video behind CareBridge</p>
+          </div>
+          <span className="text-2xl">🌉</span>
+        </div>
+      </Link>
+
     </div>
   );
 }

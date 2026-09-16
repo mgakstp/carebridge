@@ -266,7 +266,10 @@ export default function PostDetailClient({ id }: { id: string }) {
     );
   }
 
-  const isPostAuthor = session?.user?.id === post.userId;
+  // Guest sessions share one demo account — hide edit/delete so visitors can't
+  // change or remove content left behind by the demo user.
+  const isGuest = session?.user?.isGuest === true;
+  const isPostAuthor = !isGuest && session?.user?.id === post.userId;
   const postAuthorLabel = post.isPinned
     ? (t('communityAdmin') || 'Administrator')
     : (t('communityCaregiverOf') || 'Guardian of {nickname}').replace('{nickname}', post.Patient?.nickname || 'Patient');
@@ -384,7 +387,7 @@ export default function PostDetailClient({ id }: { id: string }) {
         ) : (
           <div className="space-y-3">
             {comments.map((comment) => {
-              const isCommentAuthor = session?.user?.id === comment.userId;
+              const isCommentAuthor = !isGuest && session?.user?.id === comment.userId;
               const commentNickname = comment.Patient?.nickname || 'Patient';
               const commentAuthorLabel = (t('communityCaregiverOf') || 'Guardian of {nickname}').replace('{nickname}', commentNickname);
               const isEditing = editingCommentId === comment.id;

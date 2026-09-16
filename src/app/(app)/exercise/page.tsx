@@ -2,6 +2,7 @@
 
 import { useState, useRef } from 'react';
 import { useSession } from 'next-auth/react';
+import { isAdminSession } from '@/lib/admin';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import axios from 'axios';
 import { useT } from '@/hooks/useT';
@@ -655,12 +656,7 @@ export default function ExercisePage() {
   const queryClient = useQueryClient();
   const { data: session } = useSession();
   
-  const adminEmails = (process.env.NEXT_PUBLIC_ADMIN_EMAILS || '')
-    .split(',')
-    .map((e) => e.trim().toLowerCase());
-  const isAdmin = session?.user?.email
-    ? adminEmails.includes(session.user.email.toLowerCase())
-    : false;
+  const isAdmin = isAdminSession(session);
 
   const [category, setCategory] = useState<Category>('all');
   const [showAddModal, setShowAddModal] = useState(false);

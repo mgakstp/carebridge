@@ -21,6 +21,15 @@ export async function DELETE() {
   const session = await getServerSession(authOptions);
   if (!session?.user?.id) return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
 
+  // The guest account is shared by every demo visitor — deleting it would wipe
+  // the demo data for everyone, so it can never be removed through the app.
+  if (session.user.isGuest) {
+    return NextResponse.json(
+      { error: 'The guest demo account cannot be deleted. Sign in with Google to manage your own account.' },
+      { status: 403 }
+    );
+  }
+
   await supabase.from('users').delete().eq('id', session.user.id);
   return NextResponse.json({ success: true });
 }

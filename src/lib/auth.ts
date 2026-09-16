@@ -3,6 +3,7 @@ import GoogleProvider from 'next-auth/providers/google';
 import CredentialsProvider from 'next-auth/providers/credentials';
 import { SupabaseAuthAdapter } from './supabase-auth-adapter';
 import { supabase } from './supabase';
+import { GUEST_USER_ID } from './constants';
 
 export const authOptions: NextAuthOptions = {
   adapter: SupabaseAuthAdapter(),
@@ -18,7 +19,7 @@ export const authOptions: NextAuthOptions = {
         userId: { label: 'User ID', type: 'text' },
       },
       async authorize(credentials) {
-        const targetUserId = credentials?.userId || '5b5424ce-c776-4c1d-b84a-199870263362';
+        const targetUserId = credentials?.userId || GUEST_USER_ID;
 
         const { data: user } = await supabase
           .from('users')
@@ -52,12 +53,18 @@ export const authOptions: NextAuthOptions = {
     maxAge: 24 * 60 * 60, // 24 hours
   },
   callbacks: {
-    async jwt({ token, user }) {
+    async jwt({ token, user, account }) {
       if (user) token.id = user.id;
+      // The guest login signs into the same user row as the admin's Google
+      // account, so guest mode has to be tracked by provider, not by user id.
+      if (account) token.isGuest = account.provider === 'guest';
       return token;
     },
     async session({ session, token }) {
-      if (token && session.user) session.user.id = token.id as string;
+      if (token && session.user) {
+        session.user.id = token.id as string;
+        session.user.isGuest = token.isGuest === true;
+      }
       return session;
     },
   },
